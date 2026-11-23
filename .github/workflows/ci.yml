@@ -78,9 +78,10 @@ jobs:
         working-directory: example
         run: bunx expo prebuild --platform android --no-install
 
+      # One ABI: all four fill the runner's disk, and the glue compiles the same for each.
       - name: Build
         working-directory: example/android
-        run: ./gradlew --console=plain assembleDebug
+        run: ./gradlew --console=plain assembleDebug -PreactNativeArchitectures=arm64-v8a
 
   # The only proof that the ObjC++ module and the vendored sdk-ios compile and link as a pod.
   ios:
