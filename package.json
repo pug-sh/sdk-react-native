@@ -1,0 +1,93 @@
+{
+  "name": "@pug-sh/react-native",
+  "version": "0.1.0",
+  "description": "Open-source product analytics SDK for React Native, on Pug's native Android and iOS SDKs: app opens, installs and screen views, identity, sessions and a consent gate.",
+  "type": "module",
+  "main": "./lib/index.js",
+  "types": "./lib/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "src",
+    "!src/**/*.test.ts",
+    "!src/**/*.test-d.ts",
+    "!src/**/*.test-utils.ts",
+    "android/build.gradle",
+    "android/src/main",
+    "ios/PugReactNative",
+    "ios/PugBridge",
+    "ios/Vendor",
+    "PugReactNative.podspec",
+    "README.md",
+    "WELL_KNOWN_EVENTS.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "homepage": "https://pug.sh/integrations/react-native",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pug-sh/sdk-react-native.git"
+  },
+  "bugs": {
+    "url": "https://github.com/pug-sh/sdk-react-native/issues"
+  },
+  "license": "MIT",
+  "author": "pug.sh",
+  "publishConfig": {
+    "access": "public"
+  },
+  "workspaces": [
+    "example"
+  ],
+  "keywords": [
+    "product-analytics",
+    "analytics",
+    "event-tracking",
+    "react-native",
+    "expo",
+    "ios",
+    "android",
+    "sdk",
+    "open-source",
+    "self-hosted",
+    "pug"
+  ],
+  "peerDependencies": {
+    "react": "*",
+    "react-native": ">=0.83.0"
+  },
+  "codegenConfig": {
+    "name": "PugReactNativeSpec",
+    "type": "modules",
+    "jsSrcsDir": "src",
+    "android": {
+      "javaPackageName": "sh.pug.reactnative"
+    }
+  },
+  "scripts": {
+    "build": "rm -rf lib && bun --bun tsc -p tsconfig.build.json",
+    "prepare": "bun run build",
+    "typecheck": "bun --bun tsc -p tsconfig.json && bun --bun tsc -p scripts/tsconfig.json",
+    "lint": "bun --bun biome check --write .",
+    "lint:check": "bun --bun biome check .",
+    "knip": "bun --bun knip-bun --treat-config-hints-as-errors",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.8",
+    "@react-navigation/native": "^7.5.2",
+    "@types/node": "^26.6.6",
+    "@types/react": "^19.2.0",
+    "knip": "^6.32.2",
+    "react": "19.3.0",
+    "react-native": "0.88.1",
+    "typescript": "^7.0.2",
+    "vitest": "^5.0.0"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "expo": {
+    "name": "Pug Example",
+    "slug": "pug-example",
+    "scheme": "pugexample",
+    "ios": {
+      "bundleIdentifier": "sh.pug.example"
+    },
+    "android": {
+      "package": "sh.pug.example"
+    },
+    "plugins": ["expo-router"]
+  }
+}

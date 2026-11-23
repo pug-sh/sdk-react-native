@@ -1,0 +1,105 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  # release.yml runs it on the tagged commit: the example builds are the only proof the glue compiles.
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  js:
+    name: TypeScript, codegen and package
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: oven-sh/setup-bun@v2
+
+      - uses: bufbuild/buf-setup-action@v1.50.0
+        with:
+          version: 1.75.0
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+
+      - run: bun install --frozen-lockfile
+
+      - run: make ci-js
+
+  jvm:
+    name: Android bridge decoding on the JVM
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - run: make test-jvm
+
+  swift:
+    name: iOS bridge decoding against the vendored sdk-ios
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - run: make test-swift
+
+  # The only proof that the Kotlin module compiles and links: no local target builds it.
+  android:
+    name: Example app on Android
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: oven-sh/setup-bun@v2
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      # Builds lib/ too, through the root package's prepare script.
+      - run: bun install --frozen-lockfile
+
+      - name: Generate the native project
+        working-directory: example
+        run: bunx expo prebuild --platform android --no-install
+
+      - name: Build
+        working-directory: example/android
+        run: ./gradlew --console=plain assembleDebug
+
+  # The only proof that the ObjC++ module and the vendored sdk-ios compile and link as a pod.
+  ios:
+    name: Example app on iOS
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: oven-sh/setup-bun@v2
+
+      - run: bun install --frozen-lockfile
+
+      # Runs pod install as well.
+      - name: Generate the native project
+        working-directory: example
+        run: bunx expo prebuild --platform ios
+
+      - name: Build for the simulator
+        run: >-
+          xcodebuild -workspace example/ios/PugExample.xcworkspace -scheme PugExample -configuration Debug
+          -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build

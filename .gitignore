@@ -1,0 +1,15 @@
+node_modules/
+lib/
+build/
+.gradle/
+tools/jvm-tests/build/
+tools/swift-tests/.build/
+example/ios/
+example/android/
+example/.expo/
+*.tgz
+.DS_Store
+# Local design docs, as in sdk-go and sdk-browser.
+docs/superpowers/
+# Local settings, such as the example app's project and key.
+.env*.local

@@ -1,0 +1,40 @@
+// The Android side of @pug-sh/react-native, built inside the app, which supplies the Android Gradle
+// plugin and React Native's. Follows create-react-native-library 0.64's Turbo Module template.
+
+ext.PugReactNative = [
+  minSdkVersion: 24,
+  compileSdkVersion: 36
+]
+
+ext.getExtOrDefault = { prop ->
+  if (rootProject.ext.has(prop)) {
+    return rootProject.ext.get(prop)
+  }
+
+  return PugReactNative[prop]
+}
+
+apply plugin: "com.android.library"
+
+// AGP 9, from React Native 0.87, has Kotlin built in; applying the plugin again there is an error.
+if (project.extensions.findByName("kotlin") == null) {
+  apply plugin: "kotlin-android"
+}
+
+apply plugin: "com.facebook.react"
+
+android {
+  namespace "sh.pug.reactnative"
+
+  compileSdkVersion getExtOrDefault("compileSdkVersion")
+
+  defaultConfig {
+    minSdkVersion getExtOrDefault("minSdkVersion")
+  }
+}
+
+dependencies {
+  implementation "com.facebook.react:react-android"
+  // The SDK this module bridges, from Maven Central. It declares INTERNET; nothing else is needed.
+  implementation "sh.pug:android:0.2.1"
+}

@@ -1,0 +1,43 @@
+name: OSV-Scanner
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  # Hourly, for advisories published against dependencies that have not changed.
+  schedule:
+    - cron: "14 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Pinned to a commit, since a third-party action's tags can be moved. bun.lock is the one lockfile: it
+# holds the package's dependencies and the example app's, a workspace of the same install.
+jobs:
+  # Fails on any known vulnerability in the lockfile and reports it in the Security tab.
+  scan:
+    if: github.event_name != 'pull_request'
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
+    with:
+      scan-args: |-
+        --lockfile=./bun.lock
+
+  # Fails only on vulnerabilities the pull request adds. The reusable workflow asks for
+  # security-events: write, but nothing is uploaded, since a pull request from a fork cannot write
+  # security events.
+  scan-pr:
+    if: github.event_name == 'pull_request'
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable-pr.yml@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
+    with:
+      upload-sarif: false
+      scan-args: |-
+        --lockfile=./bun.lock
