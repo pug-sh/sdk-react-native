@@ -5,10 +5,11 @@ updates:
     schedule:
       interval: "weekly"
     # An Expo SDK pins React Native, React and its own packages together: bumped one at a time they
-    # leave the example on versions the SDK never shipped, so they move as one pull request.
+    # leave the example on versions the SDK never shipped, so they move as one pull request. react-dom
+    # goes with react: React refuses to load beside a react-dom of any other version.
     groups:
       expo-sdk:
-        patterns: ["expo", "expo-*", "@expo/*", "react", "react-native", "react-native-*", "@types/react"]
+        patterns: ["expo", "expo-*", "@expo/*", "react", "react-dom", "react-native", "react-native-*", "@types/react"]
 
   - package-ecosystem: "github-actions"
     directory: "/"
