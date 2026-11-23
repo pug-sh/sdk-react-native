@@ -57,7 +57,8 @@ public APIs (sdk-android's `pug/api/pug.api`, sdk-ios's `api/Pug.api`).
   `ios/PugBridge` (SwiftPM refuses a target outside the package but follows a symlink). There the two
   are separate modules, which keeps the bridge on sdk-ios's public API; hence `#if canImport(Pug)`.
 - `example/`: an Expo SDK 58 app with Expo Router, a workspace of the root install. Its TypeScript is
-  Expo's (~6.0), which also checks that the library's declarations work under TypeScript 6.
+  Expo's (~6.0), which also checks that the library's declarations work under TypeScript 6. Typed routes
+  are off, so it has no `expo-env.d.ts`: `expo start` deletes one and drops it from the tsconfig.
 - `proto/`: vendored from the Buf Schema Registry at `PROTO_COMMIT`, never edited.
 
 ## Invariants
