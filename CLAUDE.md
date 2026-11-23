@@ -40,7 +40,8 @@ public APIs (sdk-android's `pug/api/pug.api`, sdk-ios's `api/Pug.api`).
 
 - `src/NativePugReactNative.ts`: the Turbo Module spec, which apps' codegen parses: keep to types it
   knows (`Object` for maps). Module `PugReactNative`, codegen library `PugReactNativeSpec`.
-- `src/pug.ts`: the public functions; `src/native.ts` resolves the module (one error when missing);
+- `src/pug.ts`: the public functions, the `useTrackingConsent` hook among them; `src/native.ts` resolves
+  the module (one error when missing);
   `src/options.ts` checks `init()`'s options by type and maps the two RN ones (`nativeScreenViews` to
   `autoScreenViews`, `storage` to `memoryStorage`); `src/values.ts` encodes properties and traits;
   `src/navigation.ts` is `trackNavigation`; `src/types.ts` the public types; `src/log.ts` the
@@ -64,8 +65,11 @@ public APIs (sdk-android's `pug/api/pug.api`, sdk-ios's `api/Pug.api`).
 ## Invariants
 
 - **Never throw into the app.** Only `init()` throws, synchronously, on invalid input (and with the
-  native configuration error). Every other function catches and logs; native glue catches `Throwable`
-  (Kotlin) and never traps (Swift: no `!`, `try!`, `as!`, `fatalError`).
+  native configuration error). Every other function catches and logs, and `whenConsentReady()`'s promise
+  never rejects; native glue catches `Throwable` (Kotlin) and never traps (Swift: no `!`, `try!`, `as!`,
+  `fatalError`).
+- **Consent is read once known.** `useTrackingConsent()` asks the getters only after native's
+  `whenConsentReady` or a choice, since the native SDKs warn about a read before the stored one is in.
 - **Every spec method but `whenConsentReady` returns a value.** React Native calls those synchronously
   on the JS thread and `void` ones later on another thread; mixing the two reorders calls (`destroy()`
   then `init()` could land reversed). The native calls only map arguments and enqueue, so this is cheap.
@@ -93,6 +97,7 @@ public APIs (sdk-android's `pug/api/pug.api`, sdk-ios's `api/Pug.api`).
 - No comments that restate code: only a non-obvious why. No em dashes in code, comments or docs
   (`make lint-dashes`); `proto/`, `ios/Vendor/` and generated files are exempt.
 - Tests assert behavior at the boundary (the payload handed to the native module), not a fake's own
-  behavior. Warnings are asserted by the key and reason they name, not their whole wording.
+  behavior. Warnings are asserted by the key and reason they name, not their whole wording. The hook's
+  tests render with react-dom under happy-dom: react-test-renderer is deprecated and logs so.
 - Commit messages describe the change, in the `feat:` / `fix:` / `build:` / `docs:` style of the mobile
   SDKs. `docs/superpowers/` holds local design docs and is not committed.

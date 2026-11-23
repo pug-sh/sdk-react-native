@@ -195,42 +195,66 @@ describe('consent getters', () => {
 })
 
 describe('whenConsentReady', () => {
-  test('runs the callback once the native SDK is ready', async () => {
-    const { pug } = await load()
+  test('resolves, and runs the callback, once the native SDK is ready', async () => {
+    const native = fakeNative()
+    let ready = () => {}
+    native.whenConsentReady.mockReturnValue(
+      new Promise<void>(resolve => {
+        ready = resolve
+      }),
+    )
+    const { pug } = await load(native)
     const callback = vi.fn()
-    pug.whenConsentReady(callback)
+    const resolved = vi.fn()
+    pug.whenConsentReady(callback).then(resolved)
+    await settle()
     expect(callback).not.toHaveBeenCalled()
+    expect(resolved).not.toHaveBeenCalled()
+    ready()
     await settle()
     expect(callback).toHaveBeenCalledTimes(1)
+    expect(resolved).toHaveBeenCalledTimes(1)
   })
 
-  test('contains a callback that throws', async () => {
+  test('resolves without a callback', async () => {
+    const { pug } = await load()
+    await expect(pug.whenConsentReady()).resolves.toBeUndefined()
+  })
+
+  test('contains a callback that throws, and still resolves', async () => {
     const { pug } = await load()
     const boom = new Error('boom')
-    pug.whenConsentReady(() => {
-      throw boom
-    })
-    await settle()
+    await expect(
+      pug.whenConsentReady(() => {
+        throw boom
+      }),
+    ).resolves.toBeUndefined()
     expect(error.mock.calls).toEqual([['[Pug] whenConsentReady() callback failed', boom]])
   })
 
-  test('logs a native failure and does not run the callback', async () => {
+  test('logs a native failure and still resolves, with consent unknown', async () => {
     const native = fakeNative()
     const boom = new Error('native')
     native.whenConsentReady.mockReturnValue(Promise.reject(boom))
     const { pug } = await load(native)
     const callback = vi.fn()
-    pug.whenConsentReady(callback)
-    await settle()
-    expect(callback).not.toHaveBeenCalled()
+    await expect(pug.whenConsentReady(callback)).resolves.toBeUndefined()
+    expect(callback).toHaveBeenCalledTimes(1)
     expect(error.mock.calls).toEqual([['[Pug] whenConsentReady() failed', boom]])
   })
 
-  test('drops a callback that is not a function', async () => {
+  test('resolves at once without the native module', async () => {
+    const { pug } = await load(null)
+    const callback = vi.fn()
+    await expect(pug.whenConsentReady(callback)).resolves.toBeUndefined()
+    expect(callback).toHaveBeenCalledTimes(1)
+  })
+
+  test('ignores a callback that is not a function, and still waits for the native SDK', async () => {
     const { pug, native } = await load()
-    pug.whenConsentReady('later' as never)
-    expect(native?.whenConsentReady).not.toHaveBeenCalled()
-    expect(warnings()).toEqual([expect.stringContaining('the callback must be a function')])
+    await expect(pug.whenConsentReady('later' as never)).resolves.toBeUndefined()
+    expect(native?.whenConsentReady).toHaveBeenCalledTimes(1)
+    expect(warnings()).toEqual([expect.stringMatching(/whenConsentReady\(\) callback.*must be a function/)])
   })
 })
 
@@ -262,7 +286,6 @@ test('never throws when every native method throws, and the getters answer "not 
 
 test('without the native module, every call is a no-op and one error says how to fix it', async () => {
   const { pug } = await load(null)
-  const callback = vi.fn()
   expect(() => {
     pug.init('proj', { apiKey: 'pub_x' })
     pug.track('k', { a: 1 })
@@ -274,13 +297,11 @@ test('without the native module, every call is a no-op and one error says how to
     pug.destroy()
     pug.optInTracking()
     pug.optOutTracking()
-    pug.whenConsentReady(callback)
   }).not.toThrow()
   expect(pug.getTrackingConsent()).toBeNull()
   expect(pug.isTrackingEnabled()).toBe(false)
   expect(pug.isConsentPending()).toBe(true)
   await settle()
-  expect(callback).not.toHaveBeenCalled()
   expect(error).toHaveBeenCalledTimes(1)
   expect(String(error.mock.calls[0]?.[0])).toMatch(/PugReactNative.*Expo Go/)
 })

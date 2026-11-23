@@ -1,32 +1,27 @@
 import {
   flush,
-  getTrackingConsent,
   identify,
-  isConsentPending,
   optInTracking,
   optOutTracking,
   reset,
+  type TrackingConsentState,
   track,
-  whenConsentReady,
+  useTrackingConsent,
 } from '@pug-sh/react-native'
 import { Link } from 'expo-router'
-import { useCallback, useEffect, useState } from 'react'
 import { Button, ScrollView, StyleSheet, Text } from 'react-native'
 
-const consentLine = (): string => {
-  const consent = getTrackingConsent()
-  if (consent === null) return 'Consent: not known yet'
-  return `Consent: ${consent}${isConsentPending() ? ', the user has not chosen' : ''}`
+const consentLine = (state: TrackingConsentState | undefined): string => {
+  if (state === undefined) return 'Consent: not known yet'
+  return `Consent: ${state.consent}${state.pending ? ', the user has not chosen' : ''}`
 }
 
 const Home = () => {
-  const [consent, setConsent] = useState(consentLine)
-  const refresh = useCallback(() => setConsent(consentLine()), [])
-  useEffect(() => whenConsentReady(refresh), [refresh])
+  const consent = useTrackingConsent()
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
-      <Text>{consent}</Text>
+      <Text>{consentLine(consent)}</Text>
       <Button
         title="Track a custom event"
         onPress={() => track('example_button_pressed', { screen: 'home', at: new Date() })}
@@ -42,20 +37,8 @@ const Home = () => {
       <Button title="Identify user-42" onPress={() => identify('user-42', { plan: 'pro' })} />
       <Button title="Reset" onPress={() => reset()} />
       <Button title="Flush" onPress={() => flush()} />
-      <Button
-        title="Opt in"
-        onPress={() => {
-          optInTracking()
-          refresh()
-        }}
-      />
-      <Button
-        title="Opt out"
-        onPress={() => {
-          optOutTracking()
-          refresh()
-        }}
-      />
+      <Button title="Opt in" onPress={() => optInTracking()} />
+      <Button title="Opt out" onPress={() => optOutTracking()} />
       <Link href="/product" style={styles.link}>
         Open a product
       </Link>

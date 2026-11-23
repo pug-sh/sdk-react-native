@@ -84,8 +84,11 @@
     "@react-navigation/native": "^7.5.2",
     "@types/node": "^26.6.6",
     "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "happy-dom": "^21.0.4",
     "knip": "^6.32.2",
     "react": "19.3.0",
+    "react-dom": "19.3.0",
     "react-native": "0.88.1",
     "typescript": "^7.0.2",
     "vitest": "^5.0.0"

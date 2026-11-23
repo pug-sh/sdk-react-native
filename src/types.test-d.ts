@@ -2,6 +2,7 @@
 // assertion, and fails as TS2578 once the error it expects stops happening. Bindings are exported
 // because noUnusedLocals reports unexported ones.
 import { createNavigationContainerRef } from '@react-navigation/native'
+import { useTrackingConsent, whenConsentReady } from './pug.js'
 import type { InitOptions, NavigationRefLike, TrackEventProps, TrackFn, WellKnownEventName } from './types.js'
 
 export declare const track: TrackFn
@@ -30,3 +31,9 @@ export const b: InitOptions = {}
 export const c: InitOptions = { apiKey: 'pub_x', storage: 'disk' }
 
 export const ref: NavigationRefLike = createNavigationContainerRef()
+
+export const ready: Promise<void> = whenConsentReady()
+export const readyThen: Promise<void> = whenConsentReady(() => {})
+// @ts-expect-error consent is undefined until the SDK has read it
+export const pending: boolean = useTrackingConsent().pending
+export const pendingOnceKnown: boolean | undefined = useTrackingConsent()?.pending

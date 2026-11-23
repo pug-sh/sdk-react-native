@@ -278,15 +278,36 @@ Consent is granted by default. To wait for the user's choice, start denied:
 init('your-project-id', { apiKey: 'pub_your_public_key', defaultTrackingConsent: 'denied' })
 ```
 
+In a component, `useTrackingConsent` tells whether to ask, and renders again once the user answers:
+
+```tsx
+import { optInTracking, optOutTracking, useTrackingConsent } from '@pug-sh/react-native'
+import { Button, View } from 'react-native'
+
+export const ConsentBanner = () => {
+  const consent = useTrackingConsent()
+  if (!consent?.pending) return null
+  return (
+    <View>
+      <Button title="Accept" onPress={() => optInTracking()} />
+      <Button title="Decline" onPress={() => optOutTracking()} />
+    </View>
+  )
+}
+```
+
+It is `undefined` until the SDK has read the saved choice, then the consent in effect, `'granted'` or
+`'denied'`, and whether the user has yet to choose. The component renders again when that changes: once
+the choice is read, and on `optInTracking()`, `optOutTracking()` and `destroy()`. Outside a component,
+`whenConsentReady()` resolves at the same moment, and runs a callback then if you pass one:
+
 ```ts
-import { isConsentPending, optInTracking, optOutTracking, whenConsentReady } from '@pug-sh/react-native'
+import { isConsentPending, whenConsentReady } from '@pug-sh/react-native'
 
-whenConsentReady(() => {
+const askForConsent = async () => {
+  await whenConsentReady()
   if (isConsentPending()) showConsentBanner()
-})
-
-optInTracking() // the user accepted
-optOutTracking() // the user declined
+}
 ```
 
 The choice is saved, so the banner shows only until the user answers, and an opt-out made in your
@@ -303,8 +324,9 @@ settings screen still holds after a restart.
 - `getTrackingConsent()` is the consent in effect (`'granted'` or `'denied'`), `isTrackingEnabled()`
   whether it is granted, and `isConsentPending()` whether the user has yet to choose. They answer at
   once and never wait. Right after `init`, while the SDK is still reading the saved choice, they answer
-  "not known yet": `null`, `false` and `true`. `whenConsentReady` runs its callback as soon as they
-  answer for this user.
+  "not known yet": `null`, `false` and `true`. `whenConsentReady()` resolves as soon as they answer for
+  this user. It never rejects: where the native module is missing, as on the web, it resolves at once
+  with consent unknown.
 
 This consent is your app's own choice about analytics, as for a GDPR banner. Pug needs no App Tracking
 Transparency prompt: see [Privacy](#privacy).

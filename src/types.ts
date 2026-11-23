@@ -51,6 +51,14 @@ export type TrackFn = <E extends WellKnownEventName | (string & {})>(
 /** Tracking consent: granted, or denied by the user. */
 export type TrackingConsent = 'granted' | 'denied'
 
+/** What `useTrackingConsent()` answers once the SDK knows the consent. */
+export interface TrackingConsentState {
+  /** The consent in effect. */
+  consent: TrackingConsent
+  /** Whether the user has yet to choose: the cue for a consent prompt. */
+  pending: boolean
+}
+
 /** Options for `init()`. Left out, each keeps the native SDKs' default. */
 export interface InitOptions {
   /** The project's public API key, `pub_...`. */

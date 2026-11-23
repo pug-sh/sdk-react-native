@@ -29,6 +29,14 @@ test('every function the README imports from the package exists', async () => {
   for (const name of functions)
     expect(typeof api[name], `${name} is not a function the package exports`).toBe('function')
   expect(functions).toEqual(
-    expect.arrayContaining(['init', 'track', 'identify', 'screen', 'trackNavigation', 'whenConsentReady']),
+    expect.arrayContaining([
+      'init',
+      'track',
+      'identify',
+      'screen',
+      'trackNavigation',
+      'useTrackingConsent',
+      'whenConsentReady',
+    ]),
   )
 })

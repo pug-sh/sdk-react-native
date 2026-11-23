@@ -13,6 +13,7 @@ export {
   rotateSession,
   screen,
   track,
+  useTrackingConsent,
   whenConsentReady,
 } from './pug.js'
 export type {
@@ -24,6 +25,7 @@ export type {
   TrackEventProps,
   TrackFn,
   TrackingConsent,
+  TrackingConsentState,
   TrackOptions,
   Traits,
   WellKnownEventName,

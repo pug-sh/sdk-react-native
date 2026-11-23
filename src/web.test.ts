@@ -17,7 +17,6 @@ afterEach(() => {
 
 test('on the web the package loads, does nothing, and says once where to look instead', async () => {
   const pug = await import('./index.js')
-  const callback = vi.fn()
   expect(() => {
     pug.init('proj', { apiKey: 'pub_x' })
     pug.track('k', { a: 1 })
@@ -26,13 +25,13 @@ test('on the web the package loads, does nothing, and says once where to look in
     pug.reset()
     pug.flush()
     pug.optInTracking()
-    pug.whenConsentReady(callback)
     pug.trackNavigation({ isReady: () => true, getCurrentRoute: () => ({ name: 'Home' }), addListener: () => () => {} })
   }).not.toThrow()
   expect(pug.getTrackingConsent()).toBeNull()
   expect(pug.isTrackingEnabled()).toBe(false)
   expect(pug.isConsentPending()).toBe(true)
-  expect(callback).not.toHaveBeenCalled()
+  // An app awaiting it, as on native, must not hang here.
+  await expect(pug.whenConsentReady()).resolves.toBeUndefined()
   expect(error).toHaveBeenCalledTimes(1)
   expect(String(error.mock.calls[0]?.[0])).toContain('@pug-sh/browser')
 })

@@ -9,7 +9,8 @@ The first release.
   the pod.
 - `init`, `track` with typed well-known events, `identify`, `screen`, `reset`, `rotateSession`, `flush`,
   `destroy`, and tracking consent: `optInTracking`, `optOutTracking`, `getTrackingConsent`,
-  `isTrackingEnabled`, `isConsentPending`, `whenConsentReady`.
+  `isTrackingEnabled`, `isConsentPending`, `whenConsentReady` (a promise), and `useTrackingConsent` for
+  components.
 - `trackNavigation` for React Navigation 7 and Expo Router.
 - The typed events come from Pug's event schemas at proto commit `8b5d0680b10c4693b4d9d15d3dbfc663`,
   the pin of both native SDKs.
