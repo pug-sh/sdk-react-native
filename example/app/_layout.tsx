@@ -1,6 +1,6 @@
 import { init, screen } from '@pug-sh/react-native'
 import { Stack, useSegments } from 'expo-router'
-import { useEffect } from 'react'
+import { useLayoutEffect } from 'react'
 
 const projectId = process.env.EXPO_PUBLIC_PUG_PROJECT_ID
 const apiKey = process.env.EXPO_PUBLIC_PUG_API_KEY
@@ -19,9 +19,10 @@ init(projectId || 'example-project', {
 
 const Layout = () => {
   // Expo Router names a route relative to its layout, so screens are named from their segments, which are
-  // unique: `/` and `/product` here.
+  // unique: `/` and `/product` here. A layout effect runs before the new screen's effects, so the
+  // `product_viewed` that product.tsx tracks as it mounts carries `/product` rather than `/`.
   const name = `/${useSegments().join('/')}`
-  useEffect(() => screen(name), [name])
+  useLayoutEffect(() => screen(name), [name])
   return <Stack />
 }
 

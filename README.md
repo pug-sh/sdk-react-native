@@ -67,6 +67,24 @@ as `Product`. A screen that is already the current one is not tracked again. Eve
 carries it as `$url`, and the one before as `$referrer`. `trackNavigation` returns the function that
 stops it.
 
+React Navigation reports a change after the new screen's effects have run, so an event that a screen
+tracks in `useEffect` as it mounts still carries the previous screen. For it to carry the new one, name
+the screen first in `useLayoutEffect`, which runs before any `useEffect`. `trackNavigation` then finds
+it already current, and no second `screen_view` is tracked:
+
+```tsx
+import { screen, track } from '@pug-sh/react-native'
+import { useRoute } from '@react-navigation/native'
+import { useEffect, useLayoutEffect } from 'react'
+
+const ProductScreen = () => {
+  const route = useRoute()
+  useLayoutEffect(() => screen(route.name), [route.name])
+  useEffect(() => track('product_viewed', { productId: 'sku-1' }), [])
+  return <ProductDetails />
+}
+```
+
 With Expo Router, a route's name is relative to its layout, so every layout's `index.tsx` is named
 `index`. Name screens from their segments instead, which are unique and hold no ids, in your root
 layout:
@@ -74,11 +92,11 @@ layout:
 ```tsx
 import { screen } from '@pug-sh/react-native'
 import { Stack, useSegments } from 'expo-router'
-import { useEffect } from 'react'
+import { useLayoutEffect } from 'react'
 
 const RootLayout = () => {
   const name = `/${useSegments().join('/')}`
-  useEffect(() => screen(name), [name])
+  useLayoutEffect(() => screen(name), [name])
   return <Stack />
 }
 
@@ -86,8 +104,24 @@ export default RootLayout
 ```
 
 A product page at `app/(shop)/products/[id].tsx` is then the screen `/(shop)/products/[id]`, whatever
-the id. `trackNavigation(useNavigationContainerRef())` works with Expo Router too, for an app whose
-screens all sit under the root layout.
+the id. The layout effect names it before the page's own effects run, so an event the page tracks in
+`useEffect` as it mounts carries it. A `useEffect` here would run after the page's, and that event
+would carry the previous screen.
+
+For an app whose screens all sit under the root layout, `trackNavigation` works with Expo Router too.
+Call it in an effect, which subscribes once and unsubscribes with the function it returns:
+
+```tsx
+import { trackNavigation } from '@pug-sh/react-native'
+import { Stack, useNavigationContainerRef } from 'expo-router'
+import { useEffect } from 'react'
+
+const RootLayout = () => {
+  const navigationRef = useNavigationContainerRef()
+  useEffect(() => trackNavigation(navigationRef), [navigationRef])
+  return <Stack />
+}
+```
 
 For a screen that is not a route, call `screen`:
 

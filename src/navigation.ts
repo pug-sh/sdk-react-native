@@ -17,6 +17,10 @@ const isNavigationRef = (ref: unknown): ref is NavigationRefLike =>
  *
  * Every change is reported, a repeated name included: the native SDKs skip a screen that is already the
  * current one, and only they know about the screens the app named itself with `screen()`.
+ *
+ * `@react-navigation/native` reports a change after the new screen's effects have run, so an event that
+ * screen tracks in `useEffect` as it mounts carries the previous screen. A screen that tracks one can
+ * name itself first with `screen(route.name)` in `useLayoutEffect`.
  */
 export const trackNavigation = (ref: NavigationRefLike): (() => void) => {
   if (!isNavigationRef(ref)) {
