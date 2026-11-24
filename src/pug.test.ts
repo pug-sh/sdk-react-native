@@ -115,7 +115,7 @@ describe('track', () => {
 
   test('drops an event whose kind is not a string', async () => {
     const { pug, native } = await load()
-    pug.track(42 as never)
+    pug.track(42 as unknown as string)
     expect(native?.track).not.toHaveBeenCalled()
     expect(warnings()).toEqual([expect.stringContaining('the event kind must be a string')])
   })

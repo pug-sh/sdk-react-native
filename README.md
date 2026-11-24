@@ -216,7 +216,7 @@ track('add_to_cart', { productId: 'sku-1', coupon: 'SPRING' }, { immediate: true
 ```
 
 - A duration is taken in milliseconds as `<name>Ms` and sent as `<name>` in seconds:
-  `positionMs: 1500` sends `position: "1.5s"`.
+  `positionMs: 1500` sends `position: "1.5s"`, and `position` itself does not compile.
 - A whole number given for a decimal property is sent as a decimal (`price: 10` arrives as `10.0`), so
   every event fills the same column.
 - Values are sent as given: the schemas name and type the properties, but ranges and patterns are not

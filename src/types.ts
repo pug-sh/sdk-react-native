@@ -38,15 +38,20 @@ export interface TrackOptions {
 }
 
 /**
+ * The arguments `track()` takes after the kind: the properties, which are required when the event has a
+ * required one, and the options. A wrapper that forwards to `track()` takes these too.
+ */
+export type TrackArgs<E extends string> =
+  {} extends TrackEventProps<E>
+    ? [props?: TrackEventProps<E>, options?: TrackOptions]
+    : [props: TrackEventProps<E>, options?: TrackOptions]
+
+/**
  * The `track()` signature: well-known kinds get typed, autocompleted properties, any other string is a
  * custom event. One conditional signature rather than overloads, as in sdk-browser: with a permissive
  * fallback overload, a wrong type on a known property would match the fallback and compile.
  */
-export type TrackFn = <E extends WellKnownEventName | (string & {})>(
-  event: E,
-  props?: TrackEventProps<E>,
-  options?: TrackOptions,
-) => void
+export type TrackFn = <E extends WellKnownEventName | (string & {})>(event: E, ...args: TrackArgs<E>) => void
 
 /** Tracking consent: granted, or denied by the user. */
 export type TrackingConsent = 'granted' | 'denied'

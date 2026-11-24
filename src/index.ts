@@ -22,6 +22,7 @@ export type {
   NavigationRefLike,
   Properties,
   PropValue,
+  TrackArgs,
   TrackEventProps,
   TrackFn,
   TrackingConsent,

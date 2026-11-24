@@ -44,18 +44,26 @@ export interface WellKnownEventPropsMap {
     audioId: string
     /** Milliseconds, sent as `position` in seconds, such as "1.5s". */
     positionMs?: number | undefined
+    /** Taken as `positionMs`, in milliseconds. */
+    position?: never
   }
   audio_play: {
     audioId: string
     /** Milliseconds, sent as `position` in seconds, such as "1.5s". */
     positionMs?: number | undefined
+    /** Taken as `positionMs`, in milliseconds. */
+    position?: never
   }
   audio_seeked: {
     audioId: string
     /** Milliseconds, sent as `fromPosition` in seconds, such as "1.5s". */
     fromPositionMs?: number | undefined
+    /** Taken as `fromPositionMs`, in milliseconds. */
+    fromPosition?: never
     /** Milliseconds, sent as `toPosition` in seconds, such as "1.5s". */
     toPositionMs?: number | undefined
+    /** Taken as `toPositionMs`, in milliseconds. */
+    toPosition?: never
   }
   audio_started: {
     audioId: string
@@ -97,6 +105,8 @@ export interface WellKnownEventPropsMap {
     callType?: string | undefined
     /** Milliseconds, sent as `duration` in seconds, such as "1.5s". */
     durationMs?: number | undefined
+    /** Taken as `durationMs`, in milliseconds. */
+    duration?: never
   }
   chat_call_recording_started: {
     conversationId: string
@@ -144,6 +154,8 @@ export interface WellKnownEventPropsMap {
     memberId: string
     /** Milliseconds, sent as `muteDuration` in seconds, such as "1.5s". */
     muteDurationMs?: number | undefined
+    /** Taken as `muteDurationMs`, in milliseconds. */
+    muteDuration?: never
   }
   chat_member_removed: {
     conversationId: string
@@ -606,18 +618,26 @@ export interface WellKnownEventPropsMap {
     videoId: string
     /** Milliseconds, sent as `position` in seconds, such as "1.5s". */
     positionMs?: number | undefined
+    /** Taken as `positionMs`, in milliseconds. */
+    position?: never
   }
   video_play: {
     videoId: string
     /** Milliseconds, sent as `position` in seconds, such as "1.5s". */
     positionMs?: number | undefined
+    /** Taken as `positionMs`, in milliseconds. */
+    position?: never
   }
   video_seeked: {
     videoId: string
     /** Milliseconds, sent as `fromPosition` in seconds, such as "1.5s". */
     fromPositionMs?: number | undefined
+    /** Taken as `fromPositionMs`, in milliseconds. */
+    fromPosition?: never
     /** Milliseconds, sent as `toPosition` in seconds, such as "1.5s". */
     toPositionMs?: number | undefined
+    /** Taken as `toPositionMs`, in milliseconds. */
+    toPosition?: never
   }
   video_started: {
     videoId: string

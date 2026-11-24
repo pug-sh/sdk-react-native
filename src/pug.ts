@@ -3,7 +3,15 @@ import { log } from './log.js'
 import type { Spec } from './NativePugReactNative.js'
 import { nativeModule } from './native.js'
 import { toNativeOptions } from './options.js'
-import type { InitOptions, TrackFn, TrackingConsent, TrackingConsentState, TrackOptions, Traits } from './types.js'
+import type {
+  InitOptions,
+  Properties,
+  TrackFn,
+  TrackingConsent,
+  TrackingConsentState,
+  TrackOptions,
+  Traits,
+} from './types.js'
 import { encodeProperties, encodeTraits } from './values.js'
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
@@ -86,7 +94,7 @@ const timestampOf = (options: TrackOptions | undefined): number | null => {
 }
 
 /** Tracks an event. Well-known kinds take typed properties; any other kind is a custom event. */
-export const track: TrackFn = (event, props, options) => {
+export const track: TrackFn = (event: string, props?: Properties, options?: TrackOptions) => {
   call('track', undefined, native => {
     if (typeof event !== 'string') {
       log.warn('track() was dropped: the event kind must be a string')

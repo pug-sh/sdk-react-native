@@ -210,6 +210,10 @@ export const renderTypes = (events: readonly CatalogEvent[]): string => {
       lines.push(...fieldDoc(field, '    '))
       const type = TS_TYPES[field.type]
       lines.push(field.required ? `    ${propName(field)}: ${type}` : `    ${propName(field)}?: ${type} | undefined`)
+      // Undeclared, the schema's own name would pass as an extra property and send a bare number.
+      if (field.type === 'duration') {
+        lines.push(`    /** Taken as \`${propName(field)}\`, in milliseconds. */`, `    ${field.key}?: never`)
+      }
     }
     lines.push('  }')
   }

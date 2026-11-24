@@ -138,7 +138,9 @@ describe('renderTypes', () => {
     expect(out).toContain(
       '  /**\n   * Plays a video.\n   */\n  video_play: {\n    videoId: string\n' +
         '    /** Milliseconds, sent as `position` in seconds, such as "1.5s". */\n' +
-        '    positionMs?: number | undefined\n  }',
+        '    positionMs?: number | undefined\n' +
+        '    /** Taken as `positionMs`, in milliseconds. */\n' +
+        '    position?: never\n  }',
     )
     expect(out).toContain('  signup: {}\n')
     expect(out).toContain("  video_play: ['position'],")

@@ -3,7 +3,7 @@
 // because noUnusedLocals reports unexported ones.
 import { createNavigationContainerRef } from '@react-navigation/native'
 import { useTrackingConsent, whenConsentReady } from './pug.js'
-import type { InitOptions, NavigationRefLike, TrackEventProps, TrackFn, WellKnownEventName } from './types.js'
+import type { InitOptions, NavigationRefLike, TrackArgs, TrackFn, WellKnownEventName } from './types.js'
 
 export declare const track: TrackFn
 
@@ -13,7 +13,16 @@ track('add_to_cart', { productId: 'sku-1', price: undefined })
 track('add_to_cart', { productId: 1 })
 // @ts-expect-error productId is required
 track('add_to_cart', { price: 9.99 })
+// @ts-expect-error productId is required, so the properties are
+track('add_to_cart')
+// @ts-expect-error productId is required, so the properties are
+track('add_to_cart', undefined, { immediate: true })
+track('api_key_created')
+track('app_backgrounded', undefined, { immediate: true })
 track('video_play', { videoId: 'v1', positionMs: 1500 })
+// @ts-expect-error a duration is taken as positionMs, in milliseconds
+track('video_play', { videoId: 'v1', position: 1500 })
+track('checkout_v2')
 track('checkout_v2', { at: new Date(), big: 10n, nested: { a: [1, 'x', null] }, gone: undefined })
 // @ts-expect-error a function is not a property value
 track('checkout_v2', { f: () => 1 })
@@ -21,8 +30,8 @@ track('checkout_v2', { f: () => 1 })
 track('screen_view', { screenName: 'Home' })
 
 // A wrapper forwarding its own type parameter must not hit TS2590 (union too complex to represent).
-export const forward = <E extends WellKnownEventName | (string & {})>(event: E, props?: TrackEventProps<E>) =>
-  track(event, props)
+export const forward = <E extends WellKnownEventName | (string & {})>(event: E, ...args: TrackArgs<E>) =>
+  track(event, ...args)
 
 export const a: InitOptions = { apiKey: 'pub_x', endpoint: undefined, storage: 'memory' }
 // @ts-expect-error apiKey is required
