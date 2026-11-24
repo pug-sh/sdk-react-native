@@ -10,6 +10,6 @@
   // knip doesn't resolve binaries invoked through `bun` (as sdk-browser notes), so it misses the
   // `bun --bun biome` in package.json's scripts.
   "ignoreDependencies": ["@biomejs/biome"],
-  // The example app is checked by its own typecheck and by CI's native builds.
+  // The example app is checked by `make typecheck-example` and by CI's native builds.
   "ignoreWorkspaces": ["example"]
 }

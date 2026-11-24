@@ -17,7 +17,8 @@ container. Never re-implement a native behavior in JS. Push and device registrat
 ```bash
 bun install              # also builds lib/ (the prepare script)
 make check               # done: ci-js + test-jvm + test-swift
-make ci-js               # protos, check-codegen, lint-dashes, lint:check, typecheck, test, knip, build, codegen, check-pack
+make ci-js               # protos, check-codegen, lint-dashes, lint:check, typecheck, test, knip, build,
+                         # typecheck-example, codegen, check-pack
 make protos              # regenerate src/generated/well-known-events.ts and WELL_KNOWN_EVENTS.md from proto/
 make codegen             # React Native's codegen over the spec, into build/codegen (not committed)
 make test-jvm            # the Android glue's decoding on a plain JVM (needs JAVA_HOME)

@@ -2,7 +2,7 @@
 # and the Swift tools; CI runs the same targets split across runners.
 
 .PHONY: sync-protos proto-latest check-proto-pin protos typed-events check-codegen codegen test-jvm vendor-ios \
-  check-ios-vendor test-swift lint-dashes check-pack ci-js check
+  check-ios-vendor test-swift lint-dashes check-pack typecheck-example ci-js check
 
 .NOTPARALLEL:
 
@@ -116,15 +116,20 @@ lint-dashes:
 check-pack:
 	bun scripts/check-pack.ts
 
+# The example app against the built declarations in lib/, under its own TypeScript (Expo's): proves
+# the published types work in an app.
+typecheck-example:
+	cd example && bun --bun tsc --noEmit
+
 # Everything CI's js job checks: generated code, formatting, types, tests, dead code, the build, the
-# spec under React Native's codegen, and the package's contents.
+# example app's types, the spec under React Native's codegen, and the package's contents.
 ci-js: protos check-codegen lint-dashes
 	bun run lint:check
 	bun run typecheck
 	bun run test
 	bun run knip
 	bun run build
-	$(MAKE) codegen check-pack
+	$(MAKE) typecheck-example codegen check-pack
 
 # Done, on a Mac with a JDK (JAVA_HOME) and the Swift tools. CI splits it across runners and also
 # builds the example app for Android and iOS, which no local target does.
