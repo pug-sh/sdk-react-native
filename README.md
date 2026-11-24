@@ -242,10 +242,10 @@ track('add_to_cart', { productId: 'sku-1', coupon: 'SPRING' }, { immediate: true
 `adb`. On iOS it is `com.apple` for the App Store, `com.apple.testflight` for TestFlight and the builds
 Xcode installs, and `com.apple.simulator` on a simulator.
 
-A device where the SDK has run before never gets `app_install`, so adding the SDK to an app update does
-not count its existing users as installs. When the app leaves the foreground the SDK sends what is
-queued and writes its state to disk, whatever `autoOpenCloseEvents` says; on iOS it does so in a
-background task, since iOS may suspend the app from then on.
+`app_install` is the first launch with the SDK on the device, so when an update of your app adds Pug,
+its existing users count as installs as they launch it. When the app leaves the foreground the SDK
+sends what is queued and writes its state to disk, whatever `autoOpenCloseEvents` says; on iOS it does
+so in a background task, since iOS may suspend the app from then on.
 
 ## Identify, reset and sessions
 

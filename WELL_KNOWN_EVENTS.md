@@ -4,8 +4,9 @@
 
 `track()` types the properties of these 118 events: pass one of these kinds and your editor
 completes and checks its properties. Any other kind is a custom event with untyped properties. The types
-exist at compile time only: values are sent as given, and the server enforces the schemas. `name`\* is
-required. A duration is taken in milliseconds as `<name>Ms` and sent as `<name>` in seconds, such as `1.5s`.
+exist at compile time only: values are sent as given, and the server does not enforce the schemas.
+`name`\* is required. A duration is taken in milliseconds as `<name>Ms` and sent as `<name>` in seconds,
+such as `1.5s`.
 
 | Event | Properties |
 | --- | --- |
