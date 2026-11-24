@@ -106,6 +106,17 @@ describe('useTrackingConsent', () => {
     expect(view.latest()).toEqual({ consent: 'denied', pending: false })
   })
 
+  test('renders again when only pending changes, as when the user declines under a denied default', async () => {
+    const { native, read } = nativeReadingConsent()
+    const pug = await load(native)
+    pug.init('proj', { apiKey: 'pub_x' })
+    const view = await render(pug)
+    await read()
+    native.isConsentPending.mockReturnValue(false)
+    await act(async () => pug.optOutTracking())
+    expect(view.latest()).toEqual({ consent: 'denied', pending: false })
+  })
+
   test('knows a choice made before the stored one was read', async () => {
     const { native } = nativeReadingConsent()
     native.getTrackingConsent.mockReturnValue('granted')
@@ -140,6 +151,16 @@ describe('useTrackingConsent', () => {
     expect(view.latest()).toBeUndefined()
     await read(1)
     expect(view.latest()).toEqual({ consent: 'denied', pending: true })
+  })
+
+  test('is undefined again as soon as destroy() is called, once the choice was read', async () => {
+    const { native, read } = nativeReadingConsent()
+    const pug = await load(native)
+    pug.init('proj', { apiKey: 'pub_x' })
+    const view = await render(pug)
+    await read()
+    await act(async () => pug.destroy())
+    expect(view.latest()).toBeUndefined()
   })
 
   test('stops rendering once the component unmounts', async () => {
