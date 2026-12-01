@@ -18,6 +18,8 @@ sourceSets {
 }
 
 dependencies {
+    // Android ships org.json in the platform.
+    implementation("org.json:json:20260814")
     testImplementation(kotlin("test"))
 }
 

@@ -5,8 +5,11 @@ import java.util.Date
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.nanoseconds
 import kotlin.time.Duration.Companion.seconds
+import org.json.JSONArray
+import org.json.JSONObject
 
-// Imports nothing from Android or React Native, so tools/jvm-tests compiles this package on a plain JVM.
+// Imports nothing from Android or React Native but org.json, which tools/jvm-tests takes from Maven Central, so
+// it compiles this package on a plain JVM.
 
 /**
  * The properties of `track()` as the JS layer sends them (src/values.ts): each a `[tag, value]` pair,
@@ -47,6 +50,28 @@ internal object BridgeValues {
         val nanosOfSecond = (nanos as? Number)?.toDouble()
             ?.takeIf { it == Math.floor(it) && Math.abs(it) < NANOS_PER_SECOND } ?: return null
         return wholeSeconds.toLong().seconds + nanosOfSecond.toLong().nanoseconds
+    }
+
+    /**
+     * The traits of `identify()`, which the JS layer sends as JSON text because React Native drops a null nested
+     * in an object on iOS. Every number becomes a Double, as a ReadableMap gives it, so the native SDK maps the
+     * traits as before. Null for text that is not a JSON object.
+     */
+    fun traits(json: String): Map<String, Any?>? = try {
+        objectOf(JSONObject(json))
+    } catch (_: Exception) {
+        null
+    }
+
+    private fun objectOf(json: JSONObject): Map<String, Any?> =
+        json.keys().asSequence().associateWith { fromJson(json.opt(it)) }
+
+    private fun fromJson(value: Any?): Any? = when (value) {
+        JSONObject.NULL, null -> null
+        is JSONObject -> objectOf(value)
+        is JSONArray -> (0 until value.length()).map { fromJson(value.opt(it)) }
+        is Number -> value.toDouble()
+        else -> value
     }
 
     private fun integral(value: Double): Any =

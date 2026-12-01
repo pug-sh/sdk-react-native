@@ -239,24 +239,32 @@ describe('encodeTraits', () => {
   test('writes traits as JSON values, as sdk-android does', () => {
     expect(
       encodeTraits({ plan: 'pro', n: 2, at: new Date(0), big: 10n, nested: { x: Number.NaN }, u: undefined, z: null }),
-    ).toEqual({ plan: 'pro', n: 2, at: '1970-01-01T00:00:00.000Z', big: '10', nested: { x: null }, z: null })
+    ).toBe('{"plan":"pro","n":2,"at":"1970-01-01T00:00:00.000Z","big":"10","nested":{"x":null},"z":null}')
     expect(warnings()).toEqual([])
   })
 
   test('drops a top-level number that is not finite, as sdk-android does', () => {
-    expect(encodeTraits({ top: Number.NaN, ok: 1 })).toEqual({ ok: 1 })
+    expect(encodeTraits({ top: Number.NaN, ok: 1 })).toBe('{"ok":1}')
     expect(warnings()).toEqual(['[Pug] Trait "top" was dropped: it is not a finite number'])
   })
 
   test('keeps an object shaped like a duration as JSON, as @pug-sh/browser does', () => {
-    expect(encodeTraits({ wait: { seconds: 5, nanos: 0 } })).toEqual({ wait: { seconds: 5, nanos: 0 } })
+    expect(encodeTraits({ wait: { seconds: 5, nanos: 0 } })).toBe('{"wait":{"seconds":5,"nanos":0}}')
   })
 
   test('drops what cannot be written as JSON, and functions', () => {
     const circular: { self?: unknown } = {}
     circular.self = circular
-    expect(encodeTraits({ c: circular, f: () => 1, ok: true } as never)).toEqual({ ok: true })
+    expect(encodeTraits({ c: circular, f: () => 1, ok: true } as never)).toBe('{"ok":true}')
     expectWarning('Trait "c"', 'JSON')
     expectWarning('Trait "f"', 'function')
+  })
+
+  test('writes a lone surrogate as U+FFFD, since iOS rejects its escape and with it every trait', () => {
+    const high = '😀'.slice(0, 1)
+    const low = '😀'.slice(1)
+    expect(encodeTraits({ plan: 'pro', name: high, [low]: { [high]: [low, '😀', '\\ud83d'] } })).toBe(
+      '{"plan":"pro","name":"\ufffd","\ufffd":{"\ufffd":["\ufffd","😀","\\\\ud83d"]}}',
+    )
   })
 })

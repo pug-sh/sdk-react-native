@@ -75,8 +75,8 @@ class PugReactNativeModule(reactContext: ReactApplicationContext) : NativePugRea
         }
 
     // Traits are JSON values already (src/values.ts): the native mapper keeps their nesting.
-    override fun identify(externalId: String, traits: ReadableMap?): Boolean =
-        guarded("identify") { Pug.identify(externalId, traits?.toHashMap()) }
+    override fun identify(externalId: String, traits: String?): Boolean =
+        guarded("identify") { Pug.identify(externalId, traits?.let(BridgeValues::traits)) }
 
     override fun screen(name: String): Boolean = guarded("screen") { Pug.screen(name) }
 

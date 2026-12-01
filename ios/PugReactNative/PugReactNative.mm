@@ -43,7 +43,7 @@
   return @YES;
 }
 
-- (NSNumber *)identify:(NSString *)externalId traits:(NSDictionary *_Nullable)traits
+- (NSNumber *)identify:(NSString *)externalId traits:(NSString *_Nullable)traits
 {
   [PugBridge identify:externalId traits:traits];
   return @YES;

@@ -80,7 +80,8 @@ public APIs (sdk-android's `pug/api/pug.api`, sdk-ios's `api/Pug.api`).
 - **Values cross typed.** The bridge makes every number a double and a Date an empty map, so properties
   travel as `[tag, value]` pairs (`s`, `b`, `i`, `I`, `d`, `t`, and `D` for a duration's
   `[seconds, nanos]`) decoded in `bridge/BridgeValues.kt` and `PugBridge/BridgeValues.swift`. Traits
-  travel as JSON values. The mapping follows `@pug-sh/browser` and sdk-android's `HostJson`; range
+  travel as JSON text, parsed there with every number a double: on iOS React Native drops a null nested
+  in an object. The mapping follows `@pug-sh/browser` and sdk-android's `HostJson`; range
   checks stay native, so the glue saturates rather than drops a duration too long for its type.
 - **Native messages cross through one relay.** The native SDKs keep their logger past a React instance,
   so it is a process-wide `LogRelay`: a module attaches on `configure` with `logger` and detaches on

@@ -22,7 +22,7 @@ export const fakeNative = () => {
 const methods = () => ({
   configure: vi.fn((_projectId: string, _options: object): string | null => null),
   track: vi.fn((_kind: string, _properties: object | null, _immediate: boolean, _timestamp: number | null) => true),
-  identify: vi.fn((_externalId: string, _traits: object | null) => true),
+  identify: vi.fn((_externalId: string, _traits: string | null) => true),
   screen: vi.fn((_name: string) => true),
   reset: vi.fn(() => true),
   rotateSession: vi.fn(() => true),
