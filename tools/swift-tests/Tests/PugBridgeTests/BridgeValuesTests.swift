@@ -81,4 +81,26 @@ import Testing
     ])
     #expect(out.isEmpty)
   }
+
+  @Test func readsTraitsFromJSONTextKeepingNestedNullsAndEveryNumberADouble() throws {
+    let json = #"{"plan":"pro","age":42,"ok":true,"nested":{"tags":["a",null],"deep":{"x":null,"n":1.5}}}"#
+    let traits = try #require(BridgeValues.traits(json))
+    #expect(traits["plan"] as? String == "pro")
+    let age = try #require(traits["age"] as? NSNumber)
+    #expect(String(cString: age.objCType) == "d")
+    #expect(age.doubleValue == 42)
+    let ok = try #require(traits["ok"] as? NSNumber)
+    #expect(ObjectIdentifier(type(of: ok)) == ObjectIdentifier(type(of: NSNumber(value: true))))
+    let nested = try #require(traits["nested"] as? [String: Any])
+    let tags = try #require(nested["tags"] as? [Any])
+    #expect(tags.count == 2 && tags[1] is NSNull)
+    let deep = try #require(nested["deep"] as? [String: Any])
+    #expect(deep["x"] is NSNull)
+    #expect((deep["n"] as? NSNumber)?.doubleValue == 1.5)
+  }
+
+  @Test func readsNoTraitsFromTextThatIsNotAJSONObject() {
+    #expect(BridgeValues.traits("[1]") == nil)
+    #expect(BridgeValues.traits("{") == nil)
+  }
 }
