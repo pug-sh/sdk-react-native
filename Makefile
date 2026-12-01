@@ -10,7 +10,7 @@
 # runtimes this package bridges, so the typed events match what the bundled native SDKs know. Bump
 # it only to their pin, then `make sync-protos protos` and review the diff.
 PROTO_MODULE := buf.build/pugsh/pug
-PROTO_COMMIT := 8b5d0680b10c4693b4d9d15d3dbfc663
+PROTO_COMMIT := 432c927edc274179ad23f1498a6ad20d
 # An allowlist: only the event schemas, since the native SDKs own the wire protos. buf adds the
 # transitive imports (buf/validate).
 PROTO_PATHS := --path common/events/v1
@@ -58,8 +58,8 @@ codegen:
 	rm -rf build/codegen
 	node node_modules/react-native/scripts/generate-codegen-artifacts.js -p . -t all -o build/codegen -s library
 
-# The Android glue's value and option decoding (android/.../bridge), on a plain JVM: needs a JDK
-# (JAVA_HOME), not the Android SDK.
+# The Android glue's value and option decoding and its log relay (android/.../bridge), on a plain JVM:
+# needs a JDK (JAVA_HOME), not the Android SDK.
 test-jvm:
 	cd tools/jvm-tests && ./gradlew --console=plain test
 
@@ -67,8 +67,8 @@ test-jvm:
 # at a release tag: React Native's spm_dependency needs dynamic frameworks, which most apps do not use.
 # Bump both values together, run `make vendor-ios`, and review the diff.
 IOS_SDK_REPO := https://github.com/pug-sh/sdk-ios.git
-IOS_SDK_VERSION := 0.1.1
-IOS_SDK_COMMIT := 95a08e442d91fd82984b9f8b4adbd1d8b43a7118
+IOS_SDK_VERSION := 0.2.0
+IOS_SDK_COMMIT := 531b5763cf1098b1771e3dadbadd67b440ec3fa1
 
 vendor-ios:
 	rm -rf build/sdk-ios ios/Vendor/Pug
@@ -92,9 +92,9 @@ check-ios-vendor:
 	  echo "ios/Vendor/Pug diverges from sdk-ios $(IOS_SDK_VERSION): run 'make vendor-ios'"; exit 1; \
 	fi
 
-# The iOS glue's value and option decoding (ios/PugBridge) against the vendored sdk-ios, built for
-# macOS by SwiftPM. With only the command-line tools selected, SwiftPM misses Swift Testing's macro
-# plugin, which lives in a subdirectory; under Xcode the flag must not be passed.
+# The iOS glue's value and option decoding and its log relay (ios/PugBridge) against the vendored
+# sdk-ios, built for macOS by SwiftPM. With only the command-line tools selected, SwiftPM misses Swift
+# Testing's macro plugin, which lives in a subdirectory; under Xcode the flag must not be passed.
 SWIFT_TEST_FLAGS := $(if $(findstring CommandLineTools,$(shell xcode-select -p 2>/dev/null)),-Xswiftc -plugin-path -Xswiftc /Library/Developer/CommandLineTools/usr/lib/swift/host/plugins/testing)
 
 test-swift:

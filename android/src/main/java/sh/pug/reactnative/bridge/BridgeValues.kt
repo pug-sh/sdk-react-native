@@ -2,6 +2,9 @@ package sh.pug.reactnative.bridge
 
 import java.math.BigInteger
 import java.util.Date
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.nanoseconds
+import kotlin.time.Duration.Companion.seconds
 
 // Imports nothing from Android or React Native, so tools/jvm-tests compiles this package on a plain JVM.
 
@@ -12,6 +15,7 @@ import java.util.Date
 internal object BridgeValues {
     // Number.MAX_SAFE_INTEGER: a whole Double up to it converts to Long exactly.
     private const val MAX_SAFE_INTEGER = 9_007_199_254_740_991.0
+    private const val NANOS_PER_SECOND = 1_000_000_000.0
 
     /** Host values for `Pug.track`, typed as the native SDK maps them; a malformed entry is skipped. */
     fun properties(tagged: Map<String, Any?>): Map<String, Any?> {
@@ -32,7 +36,17 @@ internal object BridgeValues {
         "I" -> (value as? String)?.let { it.toLongOrNull() ?: it.toBigIntegerOrNull() }
         "d" -> (value as? Number)?.toDouble()
         "t" -> (value as? Number)?.toDouble()?.takeIf { it.isFinite() }?.let { Date(it.toLong()) }
+        "D" -> (value as? List<*>)?.takeIf { it.size == 2 }?.let { duration(it[0], it[1]) }
         else -> null
+    }
+
+    // toLong() saturates and a Duration past its range is infinite, so a duration too long for either still
+    // reaches the native SDK as one beyond its ±10,000 years, which it reports.
+    private fun duration(seconds: Any?, nanos: Any?): Duration? {
+        val wholeSeconds = (seconds as? Number)?.toDouble()?.takeUnless { it.isNaN() } ?: return null
+        val nanosOfSecond = (nanos as? Number)?.toDouble()
+            ?.takeIf { it == Math.floor(it) && Math.abs(it) < NANOS_PER_SECOND } ?: return null
+        return wholeSeconds.toLong().seconds + nanosOfSecond.toLong().nanoseconds
     }
 
     private fun integral(value: Double): Any =

@@ -5,14 +5,48 @@ export type { WellKnownEventPropsMap }
 /** A JSON value: what traits hold, and what an object or array property is sent as. */
 export type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue }
 
-/** A property value `track()` sends: a JSON value, a `bigint` (an integer) or a `Date` (a timestamp). */
-export type PropValue = JsonValue | bigint | Date | undefined
+// A protobuf-es Duration's tag, and no `toJSON`: Temporal's and Luxon's durations have one, which would
+// send them as JSON text.
+interface DurationTag {
+  readonly $typeName?: 'google.protobuf.Duration' | undefined
+  toJSON?: never
+}
+
+/**
+ * A duration as protobuf's Duration holds it, which a protobuf-es v2 `Duration` is too: `seconds` (a
+ * `bigint`, or a number, fraction included) and `nanos`, each 0 when left out, but not both. Sent to the
+ * nanosecond as a duration, which the server stores in seconds.
+ */
+export type Duration = DurationTag &
+  ({ seconds: bigint | number; nanos?: number | undefined } | { seconds?: bigint | number | undefined; nanos: number })
+
+/**
+ * A property value `track()` sends: a JSON value, a `bigint` (an integer), a `Date` (a timestamp) or a
+ * `Duration`. An object of only `seconds` and `nanos` is a duration; inside another value it is JSON.
+ */
+export type PropValue = JsonValue | bigint | Date | Duration | undefined
 
 /** An event's properties. Keys starting with `$` are reserved for auto-properties and dropped. */
 export type Properties = { [key: string]: PropValue }
 
 /** A profile's traits for `identify()`, kept nested as JSON. */
-export type Traits = { [key: string]: PropValue }
+export type Traits = { [key: string]: JsonValue | bigint | Date | undefined }
+
+/**
+ * Receives the SDK's messages in place of the console, Logcat and the system log: those of this package
+ * and of the native SDKs, which may arrive a moment after the call that caused them. `error` is what
+ * failed, a JavaScript error or a native one's description, on Android with its stack trace when the
+ * message is an error. `console` is a logger. It must not call Pug, since the native messages about that
+ * call would reach it in turn.
+ */
+export interface Logger {
+  // Properties rather than methods, whose parameters TypeScript checks loosely: a logger that takes only an
+  // Error is refused, since a native error arrives as its description.
+  /** Only with `debug: true`. */
+  debug: (message: string) => void
+  warn: (message: string, error?: unknown) => void
+  error: (message: string, error?: unknown) => void
+}
 
 /** The well-known events `track()` types. */
 export type WellKnownEventName = keyof WellKnownEventPropsMap
@@ -70,7 +104,7 @@ export interface InitOptions {
   apiKey: string
   /** Base URL of the Pug API. Default `https://api.pugs.dev`. */
   endpoint?: string | undefined
-  /** Logs debug messages to Logcat or the system log. Default false. */
+  /** Logs debug messages: to the `logger` when there is one, else to Logcat or the system log. Default false. */
   debug?: boolean | undefined
   /** Builds and logs events without sending anything. Default false. */
   dryRun?: boolean | undefined
@@ -100,6 +134,8 @@ export interface InitOptions {
   nativeScreenViews?: boolean | undefined
   /** `'memory'` keeps nothing on the device. Default `'files'`. */
   storage?: 'files' | 'memory' | undefined
+  /** Receives the SDK's messages instead of the console, Logcat and the system log. */
+  logger?: Logger | undefined
 }
 
 /** What `trackNavigation()` needs of a React Navigation container ref, which Expo Router's is too. */

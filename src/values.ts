@@ -4,7 +4,8 @@ import type { JsonValue, Properties, Traits } from './types.js'
 
 /**
  * A property as it crosses to native: the bridge turns every number into a double and a Date into an
- * empty object, so each value travels with its type. `I` is a bigint's digits; `t` epoch milliseconds.
+ * empty object, so each value travels with its type. `I` is a bigint's digits; `t` epoch milliseconds;
+ * `D` a duration's whole seconds and nanoseconds, both of its sign.
  */
 type BridgeValue =
   | readonly ['s', string]
@@ -13,6 +14,7 @@ type BridgeValue =
   | readonly ['I', string]
   | readonly ['d', number]
   | readonly ['t', number]
+  | readonly ['D', readonly [number, number]]
 
 export type BridgeProperties = { [key: string]: BridgeValue }
 
@@ -26,6 +28,48 @@ const toJson = (value: unknown): string | undefined => {
   } catch {
     return undefined
   }
+}
+
+const NANOS_PER_SECOND = 1_000_000_000n
+const NANOS_PER_MILLISECOND = 1_000_000n
+
+// Number() rounds seconds past 2^53, which lie far beyond the ±10,000 years a duration can span anyway.
+const durationValue = (nanos: bigint): BridgeValue => [
+  'D',
+  [Number(nanos / NANOS_PER_SECOND), Number(nanos % NANOS_PER_SECOND)],
+]
+
+// Split before scaling, so the fraction keeps its precision, as @pug-sh/browser reads a number of seconds.
+const toNanos = (value: number, unit: bigint): bigint => {
+  const whole = Math.trunc(value)
+  return BigInt(whole) * unit + BigInt(Math.round((value - whole) * Number(unit)))
+}
+
+type DurationFields = { seconds?: unknown; nanos?: unknown }
+
+// @pug-sh/browser's rule: a protobuf-es Duration, or a plain object of only a bigint or number `seconds`
+// and a number `nanos`, at least one of them set.
+const isDuration = (value: object): value is DurationFields => {
+  if ((value as { $typeName?: unknown }).$typeName === 'google.protobuf.Duration') return true
+  const proto: unknown = Object.getPrototypeOf(value)
+  if (proto !== Object.prototype && proto !== null) return false
+  const { seconds, nanos } = value as DurationFields
+  return (
+    Object.keys(value).every(key => key === 'seconds' || key === 'nanos') &&
+    (seconds !== undefined || nanos !== undefined) &&
+    (seconds === undefined || typeof seconds === 'bigint' || typeof seconds === 'number') &&
+    (nanos === undefined || typeof nanos === 'number')
+  )
+}
+
+const encodeDuration = ({ seconds = 0n, nanos = 0 }: DurationFields): Encoded => {
+  if (typeof nanos !== 'number' || !Number.isFinite(nanos)) return { dropped: 'its nanos is not a finite number' }
+  const extra = BigInt(Math.round(nanos))
+  if (typeof seconds === 'bigint') return durationValue(seconds * NANOS_PER_SECOND + extra)
+  if (typeof seconds === 'number' && Number.isFinite(seconds)) {
+    return durationValue(toNanos(seconds, NANOS_PER_SECOND) + extra)
+  }
+  return { dropped: 'its seconds is not a finite number' }
 }
 
 const encodeValue = (value: unknown): Encoded => {
@@ -51,26 +95,17 @@ const encodeValue = (value: unknown): Encoded => {
         const millis = value.getTime()
         return Number.isFinite(millis) ? ['t', millis] : { dropped: 'it is an invalid Date' }
       }
+      if (typeof value === 'object' && isDuration(value)) return encodeDuration(value)
       const json = toJson(value)
       return json === undefined ? { dropped: 'it cannot be written as JSON' } : ['s', json]
     }
   }
 }
 
-/** A duration in options.proto's text form, seconds with a trailing `s`, as sdk-android writes it. */
-export const durationText = (millis: number): string => {
-  const rounded = Math.round(millis)
-  const sign = rounded < 0 ? '-' : ''
-  const whole = Math.abs(rounded)
-  const seconds = Math.floor(whole / 1000)
-  const fraction = whole % 1000
-  if (fraction === 0) return `${sign}${seconds}s`
-  return `${sign}${seconds}.${String(fraction).padStart(3, '0').replace(/0+$/, '')}s`
-}
-
 /**
  * The properties of `track(kind, props)` for the bridge. A well-known event's duration is taken as
- * `<name>Ms` and sent as `<name>` in seconds text; everything else is mapped by its JS type.
+ * `<name>Ms` in milliseconds, or else as a `Duration` under `<name>`, and sent as `<name>`, a duration;
+ * everything else is mapped by its JS type.
  */
 export const encodeProperties = (kind: string, props: Properties): BridgeProperties => {
   const call = `track('${kind}')`
@@ -91,7 +126,7 @@ export const encodeProperties = (kind: string, props: Properties): BridgePropert
       const value = props[key]
       if (name !== undefined) {
         if (typeof value === 'number' && Number.isFinite(value)) {
-          out[name] = ['s', durationText(value)]
+          out[name] = durationValue(toNanos(value, NANOS_PER_MILLISECOND))
           ownDurations.add(name)
         } else if (value !== undefined && value !== null) {
           log.warn(`Property "${key}" of ${call} was dropped: it must be a finite number of milliseconds`)
@@ -112,14 +147,11 @@ export const encodeProperties = (kind: string, props: Properties): BridgePropert
   }
   for (const name of durations) {
     if (!keys.includes(name)) continue
-    if (ownDurations.has(name)) {
-      log.warn(`Extra "${name}" of ${call} was dropped: the event's own ${name} is set`)
-      continue
-    }
     try {
       const encoded = encodeValue(props[name])
       if (encoded === undefined) continue
-      if ('dropped' in encoded) log.warn(`Property "${name}" of ${call} was dropped: ${encoded.dropped}`)
+      if (ownDurations.has(name)) log.warn(`Property "${name}" of ${call} was dropped: ${name}Ms is set too`)
+      else if ('dropped' in encoded) log.warn(`Property "${name}" of ${call} was dropped: ${encoded.dropped}`)
       else out[name] = encoded
     } catch {
       log.warn(`Property "${name}" of ${call} was dropped: reading it threw`)

@@ -124,15 +124,17 @@ const fieldType = (where: string, field: Json): FieldType => {
 /** The name `track()` takes a field by: durations in milliseconds, as sdk-android's typed API. */
 const propName = (field: CatalogField): string => (field.type === 'duration' ? `${field.key}Ms` : field.key)
 
-// Generated code names each property bare, so a name must be an identifier and unique in its event.
+// Generated code names each property bare, so a name must be an identifier and unique in its event. A
+// duration takes two: `<key>Ms`, and its key for a Duration.
 const checkNames = (kind: string, fields: readonly CatalogField[]): void => {
   const names = new Set<string>()
   for (const field of fields) {
-    const name = propName(field)
-    if (!IDENTIFIER.test(name) || names.has(name)) {
-      throw new CatalogError(`${kind}.${field.key} makes the property name ${name}, which is not usable`)
+    for (const name of field.type === 'duration' ? [propName(field), field.key] : [field.key]) {
+      if (!IDENTIFIER.test(name) || names.has(name)) {
+        throw new CatalogError(`${kind}.${field.key} makes the property name ${name}, which is not usable`)
+      }
+      names.add(name)
     }
-    names.add(name)
   }
 }
 
@@ -181,7 +183,9 @@ const block = (lines: readonly string[], indent: string): string[] =>
 
 const fieldDoc = (field: CatalogField, indent: string): string[] => {
   const notes = [
-    ...(field.type === 'duration' ? [`Milliseconds, sent as \`${field.key}\` in seconds, such as "1.5s".`] : []),
+    ...(field.type === 'duration'
+      ? [`Milliseconds, sent as \`${field.key}\`, which the server stores in seconds.`]
+      : []),
     ...(field.pii ? ['Personal data, as the event schema marks it.'] : []),
   ]
   return notes.length === 1 ? [`${indent}/** ${notes[0]} */`] : block(notes, indent)
@@ -190,9 +194,11 @@ const fieldDoc = (field: CatalogField, indent: string): string[] => {
 /** src/generated/well-known-events.ts, formatted as biome would format it (biome skips src/generated). */
 export const renderTypes = (events: readonly CatalogEvent[]): string => {
   const typed = events.filter(event => !SDK_TRACKED.has(event.kind))
+  const hasDurations = typed.some(event => event.fields.some(field => field.type === 'duration'))
   const lines = [
     `// ${HEADER}`,
     '',
+    ...(hasDurations ? ["import type { Duration } from '../types.js'", ''] : []),
     '/**',
     ' * The properties of each well-known event that `track()` types, by kind. The events the SDK tracks',
     ' * itself are not here: `track()` takes them as custom events.',
@@ -210,9 +216,13 @@ export const renderTypes = (events: readonly CatalogEvent[]): string => {
       lines.push(...fieldDoc(field, '    '))
       const type = TS_TYPES[field.type]
       lines.push(field.required ? `    ${propName(field)}: ${type}` : `    ${propName(field)}?: ${type} | undefined`)
-      // Undeclared, the schema's own name would pass as an extra property and send a bare number.
+      // Declared, so the schema's own name takes a Duration rather than passing as an extra that sends a
+      // bare number.
       if (field.type === 'duration') {
-        lines.push(`    /** Taken as \`${propName(field)}\`, in milliseconds. */`, `    ${field.key}?: never`)
+        lines.push(
+          `    /** As a \`Duration\`, in place of \`${propName(field)}\`. */`,
+          `    ${field.key}?: Duration | undefined`,
+        )
       }
     }
     lines.push('  }')
@@ -222,7 +232,7 @@ export const renderTypes = (events: readonly CatalogEvent[]): string => {
     '',
     '/**',
     ' * The duration properties of each well-known event, by kind: `track()` takes `<name>Ms` in milliseconds',
-    ' * and sends `<name>` in seconds, such as "1.5s".',
+    ' * and sends `<name>` as a duration, which the server stores in seconds.',
     ' */',
     'export const DURATION_FIELDS: { readonly [kind: string]: readonly string[] | undefined } = {',
   )
@@ -252,8 +262,8 @@ export const renderDoc = (events: readonly CatalogEvent[]): string => {
     `\`track()\` types the properties of these ${typed.length} events: pass one of these kinds and your editor`,
     'completes and checks its properties. Any other kind is a custom event with untyped properties. The types',
     'exist at compile time only: values are sent as given, and the server does not enforce the schemas.',
-    '`name`\\* is required. A duration is taken in milliseconds as `<name>Ms` and sent as `<name>` in seconds,',
-    'such as `1.5s`.',
+    '`name`\\* is required. A duration is taken in milliseconds as `<name>Ms`, or as a `Duration` under its own',
+    'name, and sent as a duration, which the server stores in seconds.',
     '',
     '| Event | Properties |',
     '| --- | --- |',

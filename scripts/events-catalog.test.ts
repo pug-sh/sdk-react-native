@@ -113,6 +113,14 @@ describe('readEvents', () => {
         }),
       ),
     ],
+    [
+      'a duration named like the milliseconds of another',
+      image(
+        message('A', 'a_event', {
+          fields: [field('position', 'TYPE_MESSAGE', duration), field('positionMs', 'TYPE_MESSAGE', duration)],
+        }),
+      ),
+    ],
     ['an image without events', image()],
   ])('throws CatalogError on %s', (_name, img) => {
     expect(() => readEvents(img)).toThrow(CatalogError)
@@ -137,11 +145,12 @@ describe('renderTypes', () => {
     ])
     expect(out).toContain(
       '  /**\n   * Plays a video.\n   */\n  video_play: {\n    videoId: string\n' +
-        '    /** Milliseconds, sent as `position` in seconds, such as "1.5s". */\n' +
+        '    /** Milliseconds, sent as `position`, which the server stores in seconds. */\n' +
         '    positionMs?: number | undefined\n' +
-        '    /** Taken as `positionMs`, in milliseconds. */\n' +
-        '    position?: never\n  }',
+        '    /** As a `Duration`, in place of `positionMs`. */\n' +
+        '    position?: Duration | undefined\n  }',
     )
+    expect(out).toContain("\nimport type { Duration } from '../types.js'\n")
     expect(out).toContain('  signup: {}\n')
     expect(out).toContain("  video_play: ['position'],")
     expect(out).not.toMatch(/^\s+app_open: /m)
@@ -154,6 +163,7 @@ describe('renderTypes', () => {
     expect(out).toContain(
       '    /** Personal data, as the event schema marks it. */\n    fileName?: string | undefined\n',
     )
+    expect(out).not.toContain('import')
   })
 
   test('writes a closing comment marker in a proto comment safely', () => {

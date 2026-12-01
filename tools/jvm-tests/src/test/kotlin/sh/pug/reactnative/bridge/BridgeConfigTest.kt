@@ -8,7 +8,7 @@ class BridgeConfigTest {
     fun `leaves unset options null, for the native defaults`() {
         assertEquals(
             BridgeConfig(
-                "pub_x", null, null, null, null, null, null, null, null, null, null, null, null, false, false,
+                "pub_x", null, null, null, null, null, null, null, null, null, null, null, null, false, false, false,
             ),
             BridgeConfig.from(mapOf("apiKey" to "pub_x", "autoScreenViews" to false, "memoryStorage" to false)),
         )
@@ -33,6 +33,7 @@ class BridgeConfigTest {
                 "autoInstallEvents" to false,
                 "autoScreenViews" to true,
                 "memoryStorage" to true,
+                "logger" to true,
             ),
         )
         assertEquals(
@@ -52,6 +53,7 @@ class BridgeConfigTest {
                 autoInstallEvents = false,
                 autoScreenViews = true,
                 memoryStorage = true,
+                logger = true,
             ),
             config,
         )

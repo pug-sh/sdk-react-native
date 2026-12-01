@@ -1,9 +1,11 @@
 package sh.pug.reactnative
 
 import android.util.Log
+import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReadableMap
+import sh.pug.android.Logger
 import sh.pug.android.MemoryStorage
 import sh.pug.android.Options
 import sh.pug.android.Pug
@@ -11,6 +13,27 @@ import sh.pug.android.TrackOptions
 import sh.pug.android.TrackingConsent
 import sh.pug.reactnative.bridge.BridgeConfig
 import sh.pug.reactnative.bridge.BridgeValues
+import sh.pug.reactnative.bridge.LogRelay
+
+private const val TAG = "Pug"
+
+// One for the process, like the SDK it logs for. With no module attached, messages go to Logcat as the
+// SDK's own logger writes them.
+private val relay = LogRelay { level, message, error ->
+    when (level) {
+        "debug" -> Log.d(TAG, message)
+        "error" -> Log.e(TAG, message, error)
+        else -> Log.w(TAG, message, error)
+    }
+}
+
+private object RelayLogger : Logger {
+    override fun debug(message: String) = relay.log("debug", message, null)
+
+    override fun warn(message: String, throwable: Throwable?) = relay.log("warn", message, throwable)
+
+    override fun error(message: String, throwable: Throwable?) = relay.log("error", message, throwable)
+}
 
 /**
  * The Turbo Module over sh.pug:android. Every method but [whenConsentReady] is synchronous on the JS
@@ -18,8 +41,17 @@ import sh.pug.reactnative.bridge.BridgeValues
  * arguments and queues the work. Nothing here may throw into the app: these run inside its JS calls.
  */
 class PugReactNativeModule(reactContext: ReactApplicationContext) : NativePugReactNativeSpec(reactContext) {
+    private val logSink = LogRelay.Sink { level, message, error ->
+        val event = Arguments.createMap()
+        for ((key, value) in LogRelay.event(level, message, error)) event.putString(key, value)
+        emitOnLog(event)
+    }
+
     override fun configure(projectId: String, options: ReadableMap): String? = try {
         val config = BridgeConfig.from(options.toHashMap())
+        // Also when the SDK ignores this call as a second one, as after a reload: an earlier call may have
+        // made the relay its logger.
+        if (config.logger) relay.attach(logSink)
         Pug.init(reactApplicationContext.applicationContext, projectId, config.toOptions())
         null
     } catch (e: IllegalArgumentException) {
@@ -27,7 +59,7 @@ class PugReactNativeModule(reactContext: ReactApplicationContext) : NativePugRea
         // rethrows it as init()'s error.
         e.message ?: "Pug could not be configured"
     } catch (t: Throwable) {
-        Log.w(TAG, "init() failed", t)
+        relay.log("error", "init() failed", t)
         null
     }
 
@@ -67,21 +99,21 @@ class PugReactNativeModule(reactContext: ReactApplicationContext) : NativePugRea
             null -> null
         }
     } catch (t: Throwable) {
-        Log.w(TAG, "getTrackingConsent() failed", t)
+        relay.log("error", "getTrackingConsent() failed", t)
         null
     }
 
     override fun isTrackingEnabled(): Boolean = try {
         Pug.isTrackingEnabled()
     } catch (t: Throwable) {
-        Log.w(TAG, "isTrackingEnabled() failed", t)
+        relay.log("error", "isTrackingEnabled() failed", t)
         false
     }
 
     override fun isConsentPending(): Boolean = try {
         Pug.isConsentPending()
     } catch (t: Throwable) {
-        Log.w(TAG, "isConsentPending() failed", t)
+        relay.log("error", "isConsentPending() failed", t)
         true
     }
 
@@ -89,23 +121,27 @@ class PugReactNativeModule(reactContext: ReactApplicationContext) : NativePugRea
         try {
             Pug.whenConsentReady { promise.resolve(null) }
         } catch (t: Throwable) {
-            Log.w(TAG, "whenConsentReady() failed", t)
+            relay.log("error", "whenConsentReady() failed", t)
             promise.reject("pug_when_consent_ready", t)
         }
+    }
+
+    override fun invalidate() {
+        relay.detach(logSink)
+        super.invalidate()
     }
 
     private inline fun guarded(name: String, block: () -> Unit): Boolean {
         try {
             block()
         } catch (t: Throwable) {
-            Log.w(TAG, "$name() failed", t)
+            relay.log("error", "$name() failed", t)
         }
         return true
     }
 
     companion object {
         const val NAME = NativePugReactNativeSpec.NAME
-        private const val TAG = "Pug"
     }
 }
 
@@ -127,5 +163,6 @@ private fun BridgeConfig.toOptions(): Options {
     autoInstallEvents?.let { builder.autoInstallEvents(it) }
     builder.autoScreenViews(autoScreenViews)
     if (memoryStorage) builder.storage(MemoryStorage())
+    if (logger) builder.logger(RelayLogger)
     return builder.build()
 }

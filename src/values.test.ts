@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, type MockInstance, test, vi } from 'vitest'
-import { durationText, encodeProperties, encodeTraits } from './values.js'
+import { encodeProperties, encodeTraits } from './values.js'
 
 let warn: MockInstance<typeof console.warn>
 
@@ -117,19 +117,106 @@ describe('encodeProperties', () => {
     expect(encodeProperties('k', { $x: 1 })).toEqual({ $x: ['i', 1] })
   })
 
-  test('sends a well-known duration in milliseconds as seconds text under its schema name', () => {
-    expect(encodeProperties('video_play', { videoId: 'v1', positionMs: 1500 })).toEqual({
-      videoId: ['s', 'v1'],
-      position: ['s', '1.5s'],
+  test('sends a duration as whole seconds and nanoseconds of one sign', () => {
+    expect(
+      encodeProperties('k', {
+        big: { seconds: 12n, nanos: 500_000_000 },
+        fraction: { seconds: 12.5 },
+        nanos: { nanos: 1500 },
+        negative: { seconds: -1.5 },
+        carried: { seconds: 1n, nanos: -1 },
+        rounded: { seconds: 0, nanos: 0.6 },
+      }),
+    ).toEqual({
+      big: ['D', [12, 500_000_000]],
+      fraction: ['D', [12, 500_000_000]],
+      nanos: ['D', [0, 1500]],
+      negative: ['D', [-1, -500_000_000]],
+      carried: ['D', [0, 999_999_999]],
+      rounded: ['D', [0, 1]],
+    })
+    expect(warnings()).toEqual([])
+  })
+
+  test("takes a protobuf-es Duration, as @pug-sh/browser's durationFromMs() makes", () => {
+    const message = { $typeName: 'google.protobuf.Duration', seconds: 3n, nanos: 250_000_000 }
+    expect(encodeProperties('k', { d: message } as never)).toEqual({ d: ['D', [3, 250_000_000]] })
+  })
+
+  test('sends an object that only looks like a duration as JSON text', () => {
+    class Timer {
+      seconds = 1
+    }
+    expect(
+      encodeProperties('k', {
+        extraKey: { seconds: 1, label: 'x' },
+        textSeconds: { seconds: '1' },
+        instance: new Timer(),
+        empty: {},
+      } as never),
+    ).toEqual({
+      extraKey: ['s', '{"seconds":1,"label":"x"}'],
+      textSeconds: ['s', '{"seconds":"1"}'],
+      instance: ['s', '{"seconds":1}'],
+      empty: ['s', '{}'],
     })
   })
 
-  test("drops an extra named like the event's own duration, whatever the key order", () => {
-    expect(encodeProperties('video_play', { position: 2, videoId: 'v1', positionMs: 1500 })).toEqual({
+  test('drops a duration whose seconds or nanos is not finite', () => {
+    expect(encodeProperties('k', { s: { seconds: Number.NaN }, n: { seconds: 1n, nanos: Infinity } })).toEqual({})
+    expectWarning('"s"', "track('k')", 'seconds is not a finite number')
+    expectWarning('"n"', "track('k')", 'nanos is not a finite number')
+  })
+
+  test('passes a duration beyond ±10,000 years through for native to judge', () => {
+    expect(encodeProperties('k', { far: { seconds: 1e20 } })).toEqual({ far: ['D', [1e20, 0]] })
+  })
+
+  test('sends a well-known duration in milliseconds as a duration under its schema name', () => {
+    expect(encodeProperties('video_play', { videoId: 'v1', positionMs: 1500 })).toEqual({
       videoId: ['s', 'v1'],
-      position: ['s', '1.5s'],
+      position: ['D', [1, 500_000_000]],
     })
-    expectWarning('"position"', "track('video_play')", 'own position')
+    expect(encodeProperties('video_seeked', { videoId: 'v1', fromPositionMs: 0.25, toPositionMs: -1500 })).toEqual({
+      videoId: ['s', 'v1'],
+      fromPosition: ['D', [0, 250_000]],
+      toPosition: ['D', [-1, -500_000_000]],
+    })
+  })
+
+  test('takes a well-known duration as a Duration under its schema name', () => {
+    expect(encodeProperties('video_play', { videoId: 'v1', position: { seconds: 2n } })).toEqual({
+      videoId: ['s', 'v1'],
+      position: ['D', [2, 0]],
+    })
+  })
+
+  test('sends a number under the schema name as it is, for native to warn about', () => {
+    expect(encodeProperties('video_play', { videoId: 'v1', position: 2 } as never)).toEqual({
+      videoId: ['s', 'v1'],
+      position: ['i', 2],
+    })
+    expect(warnings()).toEqual([])
+  })
+
+  test('prefers <name>Ms to a Duration under the schema name, whatever the key order', () => {
+    expect(encodeProperties('video_play', { position: { seconds: 2n }, videoId: 'v1', positionMs: 1500 })).toEqual({
+      videoId: ['s', 'v1'],
+      position: ['D', [1, 500_000_000]],
+    })
+    expectWarning('"position"', "track('video_play')", 'positionMs is set')
+  })
+
+  test('leaves out an unset duration under the schema name beside <name>Ms, without a warning', () => {
+    expect(encodeProperties('video_play', { videoId: 'v1', positionMs: 1500, position: undefined })).toEqual({
+      videoId: ['s', 'v1'],
+      position: ['D', [1, 500_000_000]],
+    })
+    expect(encodeProperties('video_play', { position: null, videoId: 'v1', positionMs: 1500 } as never)).toEqual({
+      videoId: ['s', 'v1'],
+      position: ['D', [1, 500_000_000]],
+    })
+    expect(warnings()).toEqual([])
   })
 
   test('drops a duration that is not a finite number of milliseconds', () => {
@@ -161,6 +248,10 @@ describe('encodeTraits', () => {
     expect(warnings()).toEqual(['[Pug] Trait "top" was dropped: it is not a finite number'])
   })
 
+  test('keeps an object shaped like a duration as JSON, as @pug-sh/browser does', () => {
+    expect(encodeTraits({ wait: { seconds: 5, nanos: 0 } })).toEqual({ wait: { seconds: 5, nanos: 0 } })
+  })
+
   test('drops what cannot be written as JSON, and functions', () => {
     const circular: { self?: unknown } = {}
     circular.self = circular
@@ -168,18 +259,4 @@ describe('encodeTraits', () => {
     expectWarning('Trait "c"', 'JSON')
     expectWarning('Trait "f"', 'function')
   })
-})
-
-test.each([
-  [1500, '1.5s'],
-  [1500.4, '1.5s'],
-  [0, '0s'],
-  [-0.4, '0s'],
-  [-1500, '-1.5s'],
-  [61000, '61s'],
-  [1, '0.001s'],
-  [1234, '1.234s'],
-  [1230, '1.23s'],
-])('durationText(%s) is %s', (millis, text) => {
-  expect(durationText(millis)).toBe(text)
 })

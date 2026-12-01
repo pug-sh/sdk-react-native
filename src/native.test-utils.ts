@@ -2,7 +2,24 @@
 // started native SDK with consent granted would.
 import { vi } from 'vitest'
 
-export const fakeNative = () => ({
+type LogMessage = { level: string; message: string; error?: string }
+type LogListener = (message: LogMessage) => void
+
+export const fakeNative = () => {
+  const logListeners = new Set<LogListener>()
+  return {
+    ...methods(),
+    onLog: vi.fn((listener: LogListener) => {
+      logListeners.add(listener)
+      return { remove: () => logListeners.delete(listener) }
+    }),
+    emitLog: (message: LogMessage) => {
+      for (const listener of logListeners) listener(message)
+    },
+  }
+}
+
+const methods = () => ({
   configure: vi.fn((_projectId: string, _options: object): string | null => null),
   track: vi.fn((_kind: string, _properties: object | null, _immediate: boolean, _timestamp: number | null) => true),
   identify: vi.fn((_externalId: string, _traits: object | null) => true),

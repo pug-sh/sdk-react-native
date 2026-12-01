@@ -4,6 +4,10 @@ import java.math.BigInteger
 import java.util.Date
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.nanoseconds
+import kotlin.time.Duration.Companion.seconds
 
 // Inputs are what ReadableMap.toHashMap() returns for what the JS layer sends: every number a Double,
 // each property a two-element list of its tag and value.
@@ -46,6 +50,33 @@ class BridgeValuesTest {
     }
 
     @Test
+    fun `decodes a duration from its whole seconds and nanoseconds`() {
+        val decoded = BridgeValues.properties(
+            mapOf(
+                "d" to listOf("D", listOf(1.0, 500_000_000.0)),
+                "n" to listOf("D", listOf(-1.0, -500_000_000.0)),
+                "z" to listOf("D", listOf(0.0, 1.0)),
+            ),
+        )
+        assertEquals(mapOf("d" to 1500.milliseconds, "n" to (-1500).milliseconds, "z" to 1.nanoseconds), decoded)
+    }
+
+    @Test
+    fun `passes a duration beyond the native range on, for the native SDK to report`() {
+        val decoded = BridgeValues.properties(
+            mapOf(
+                "far" to listOf("D", listOf(1e20, 0.0)),
+                "back" to listOf("D", listOf(-1e20, 0.0)),
+                "past" to listOf("D", listOf(315_576_000_001.0, 0.0)),
+            ),
+        )
+        assertEquals(
+            mapOf("far" to Duration.INFINITE, "back" to -Duration.INFINITE, "past" to 315_576_000_001.seconds),
+            decoded,
+        )
+    }
+
+    @Test
     fun `skips malformed entries`() {
         val decoded = BridgeValues.properties(
             mapOf(
@@ -56,6 +87,12 @@ class BridgeValuesTest {
                 "e" to null,
                 "f" to listOf("I", "12a"),
                 "g" to listOf("t", Double.NaN),
+                "h" to listOf("D", 1.0),
+                "j" to listOf("D", listOf(1.0)),
+                "k" to listOf("D", listOf(Double.NaN, 0.0)),
+                "m" to listOf("D", listOf(1.0, "x")),
+                "o" to listOf("D", listOf(1.0, 1e9)),
+                "p" to listOf("D", listOf(1.0, 0.5)),
             ),
         )
         assertEquals(emptyMap(), decoded)

@@ -35,6 +35,7 @@ enum BridgeConfig {
     if let value = bool(map, "autoInstallEvents") { options.autoInstallEvents = value }
     options.autoScreenViews = bool(map, "autoScreenViews") ?? false
     if bool(map, "memoryStorage") == true { options.storage = Pug.MemoryStorage() }
+    if bool(map, "logger") == true { options.logger = LogRelay.shared }
     return options
   }
 

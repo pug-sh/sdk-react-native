@@ -6,6 +6,14 @@ import { useTrackingConsent, whenConsentReady } from './pug.js'
 import type { InitOptions, NavigationRefLike, TrackArgs, TrackFn, WellKnownEventName } from './types.js'
 
 export declare const track: TrackFn
+export declare const someObject: object
+export declare const someRecord: Record<string, unknown>
+export class Elapsed {
+  seconds = 90
+  toJSON() {
+    return 'PT1M30S'
+  }
+}
 
 track('add_to_cart', { productId: 'sku-1', price: 9.99, coupon: 'SPRING' })
 track('add_to_cart', { productId: 'sku-1', price: undefined })
@@ -20,10 +28,24 @@ track('add_to_cart', undefined, { immediate: true })
 track('api_key_created')
 track('app_backgrounded', undefined, { immediate: true })
 track('video_play', { videoId: 'v1', positionMs: 1500 })
-// @ts-expect-error a duration is taken as positionMs, in milliseconds
+track('video_play', { videoId: 'v1', position: { seconds: 1n, nanos: 500_000_000 } })
+// @ts-expect-error a duration under its own name is a Duration, not a number
 track('video_play', { videoId: 'v1', position: 1500 })
 track('checkout_v2')
 track('checkout_v2', { at: new Date(), big: 10n, nested: { a: [1, 'x', null] }, gone: undefined })
+track('checkout_v2', { waited: { seconds: 1.5 }, exact: { seconds: 2n, nanos: 1 } })
+track('video_play', { videoId: 'v1', position: { nanos: 5 } })
+track('video_play', { videoId: 'v1', position: { $typeName: 'google.protobuf.Duration', seconds: 1n, nanos: 0 } })
+// @ts-expect-error a Duration sets seconds or nanos
+track('video_play', { videoId: 'v1', position: {} })
+// @ts-expect-error a protobuf-es Timestamp is not a Duration
+track('video_play', { videoId: 'v1', position: { $typeName: 'google.protobuf.Timestamp', seconds: 1n, nanos: 0 } })
+// @ts-expect-error a duration with toJSON, as Temporal's and Luxon's have, is sent as JSON text
+track('video_play', { videoId: 'v1', position: new Elapsed() })
+// @ts-expect-error any object is not a property value
+track('checkout_v2', { o: someObject })
+// @ts-expect-error nor is a record of unknown values
+track('checkout_v2', { r: someRecord })
 // @ts-expect-error a function is not a property value
 track('checkout_v2', { f: () => 1 })
 // The SDK tracks screen_view itself, so track() takes it as a custom event.
@@ -38,6 +60,20 @@ export const a: InitOptions = { apiKey: 'pub_x', endpoint: undefined, storage: '
 export const b: InitOptions = {}
 // @ts-expect-error storage is 'files' or 'memory'
 export const c: InitOptions = { apiKey: 'pub_x', storage: 'disk' }
+export const d: InitOptions = { apiKey: 'pub_x', logger: console }
+// @ts-expect-error a logger has debug, warn and error
+export const e: InitOptions = { apiKey: 'pub_x', logger: { warn: () => {} } }
+export class ClassLogger {
+  debug(_message: string) {}
+  warn(_message: string, _error?: unknown) {}
+  error(_message: string, _error?: unknown) {}
+}
+export const f: InitOptions = { apiKey: 'pub_x', logger: new ClassLogger() }
+export const g: InitOptions = {
+  apiKey: 'pub_x',
+  // @ts-expect-error a native error arrives as its description, not as an Error
+  logger: { debug: () => {}, warn: (_message: string, _error?: Error) => {}, error: () => {} },
+}
 
 export const ref: NavigationRefLike = createNavigationContainerRef()
 

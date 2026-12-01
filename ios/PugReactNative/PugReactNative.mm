@@ -14,7 +14,24 @@
 
 - (NSString *_Nullable)configure:(NSString *)projectId options:(NSDictionary *)options
 {
-  return [PugBridge configure:projectId options:options];
+  // Weak, so the process-wide relay holding this block never keeps the module alive.
+  __weak PugReactNative *weakSelf = self;
+  return [PugBridge configure:projectId
+                      options:options
+                     logOwner:self
+                      logSink:^(NSString *level, NSString *message, NSString *_Nullable error) {
+                        NSMutableDictionary *value = [@{@"level" : level, @"message" : message} mutableCopy];
+                        if (error != nil) {
+                          value[@"error"] = error;
+                        }
+                        [weakSelf emitOnLog:value];
+                      }];
+}
+
+// Before the React instance goes, and the event emitter with it, which may not be called after.
+- (void)invalidate
+{
+  [PugBridge detachLogSink:self];
 }
 
 - (NSNumber *)track:(NSString *)kind

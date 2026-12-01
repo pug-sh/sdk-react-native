@@ -6,8 +6,8 @@ native Android and iOS SDKs.
 
 - React Native 0.83 or newer, on the New Architecture. Bare apps, and Expo apps with a development
   build; not Expo Go, which cannot load native code.
-- Bundles [sdk-android](https://github.com/pug-sh/sdk-android) 0.2.1 and
-  [sdk-ios](https://github.com/pug-sh/sdk-ios) 0.1.1, so what happens on the device is theirs: the
+- Bundles [sdk-android](https://github.com/pug-sh/sdk-android) 0.3.0 and
+  [sdk-ios](https://github.com/pug-sh/sdk-ios) 0.2.0, so what happens on the device is theirs: the
   queue and retries, storage, sessions, consent, app lifecycle, install detection and
   auto-properties. This package adds the JavaScript API, typed events and screen tracking for React
   Navigation and Expo Router.
@@ -164,11 +164,13 @@ init('your-project-id', {
 | `autoInstallEvents` | `true` | Tracks `app_install` and `app_update`. |
 | `nativeScreenViews` | `false` | Tracks Android activities and iOS view controllers as screens. |
 | `storage` | `'files'` | `'memory'` keeps nothing on the device. |
+| `logger` | | Receives the SDK's messages instead of the console, Logcat and the system log: see [Logging](#logging). |
 
 Times are in milliseconds. Each option is set on its own; the ones left out keep their defaults. A
 number out of range is logged and replaced by its default, and a `batchMaxSize` above 1000 is capped.
 An option of the wrong type, or one the SDK does not know, is ignored with a warning. Options take
-effect at launch: after a Fast Refresh, restart the app to apply new ones.
+effect at launch, `logger` aside (see [Logging](#logging)): after a Fast Refresh, restart the app to
+apply new ones.
 
 ## Tracking events
 
@@ -177,12 +179,13 @@ effect at launch: after a Fast Refresh, restart the app to apply new ones.
 ```ts
 import { track } from '@pug-sh/react-native'
 
-track('video_shared', { videoId: 'v1', network: 'mastodon', duration: 31.5 })
+track('video_shared', { videoId: 'v1', network: 'mastodon', watched: { seconds: 31.5 } })
 track('order_completed', { orderId: 'o-1' }, { immediate: true })
 ```
 
-An event kind may contain letters, digits, `_`, `.` and `-`; any other kind is dropped with a warning.
-Property values map as follows:
+An event kind may contain letters, digits, `_`, `.` and `-`; any other kind is dropped with a warning,
+and so is `crawler_request`, which the server keeps for crawler collectors. Property values map as
+follows:
 
 | Value | Sent as |
 | ----- | ------- |
@@ -192,12 +195,20 @@ Property values map as follows:
 | any other number | decimal; NaN and infinities are dropped |
 | `bigint` | integer; one beyond 64 bits as a string of its digits |
 | `Date` | timestamp; an invalid `Date` is dropped |
-| object or array | JSON text, dates as ISO strings and bigints as their digits, cut to 1024 UTF-8 bytes |
+| `Duration`: an object of only `seconds` (a `bigint`, or a number with its fraction) and `nanos`, at least one of them set, or a protobuf-es v2 `Duration` | duration, to the nanosecond, which the server stores as seconds; one beyond 10,000 years is dropped, with a warning (iOS 15 aside, see below) |
+| any other object, or an array | JSON text, dates as ISO strings and bigints as their digits, cut to 1024 UTF-8 bytes |
 | `null`, `undefined` | left out |
 | function, symbol, or an object that cannot be written as JSON | dropped, with a warning |
 
 A key starting with `$` is reserved for auto-properties and dropped with a warning. Properties are read
 during the call, so the object can be changed or reused as soon as `track` returns.
+
+The server stores a duration as a number of seconds, so durations can be summed and averaged. A
+self-hosted server and events worker must be at v0.0.65 or later to accept one: an older server drops
+the event (before v0.0.55, its whole batch), and an older events worker loses the whole batch. iOS 15
+has no Swift `Duration`, so there a duration is sent as its number of seconds, which the server stores
+alike: a double, exact to the nanosecond for about three months, and not checked against 10,000 years.
+For a well-known event's duration sdk-ios then logs that it got a number.
 
 `{ immediate: true }` sends the event on its own right away instead of with the next batch; if that
 send fails it joins the queue for a retry. `{ timestamp }` sets when the event happened, in epoch
@@ -215,8 +226,9 @@ track('video_play', { videoId: 'v1', positionMs: 1500 })
 track('add_to_cart', { productId: 'sku-1', coupon: 'SPRING' }, { immediate: true })
 ```
 
-- A duration is taken in milliseconds as `<name>Ms` and sent as `<name>` in seconds:
-  `positionMs: 1500` sends `position: "1.5s"`, and `position` itself does not compile.
+- A duration is taken in milliseconds as `<name>Ms`, or as a `Duration` under its own name, and sent
+  as a duration: `positionMs: 1500` arrives as `position: 1.5`, so it can be summed and averaged. A
+  number under the duration's own name does not compile.
 - A whole number given for a decimal property is sent as a decimal (`price: 10` arrives as `10.0`), so
   every event fills the same column.
 - Values are sent as given: the schemas name and type the properties, but ranges and patterns are not
@@ -262,9 +274,9 @@ destroy() // Stop the SDK after a final flush of at most ten seconds.
 
 `identify` attaches your own user id, and optional traits, to the profile. The first call links the
 events tracked anonymously so far to that user. Traits may nest objects and arrays, and are written as
-JSON: dates become ISO strings and bigints their digits. A blank id or one starting with `cookieless-`
-(reserved by the server) is rejected with an error in the log. `identify` is never retried; a failure
-is logged.
+JSON: dates become ISO strings and bigints their digits. A blank id, or one starting with `cookieless-`
+or `crawler-` (reserved by the server), is rejected with an error in the log. `identify` is never
+retried; a failure is logged.
 
 Events queued before `reset()` keep the user they were tracked for, and `reset()` sends them without
 waiting for the next batch. `destroy()` keeps identity, persisted consent and undelivered events for the
@@ -340,7 +352,7 @@ Every event carries these alongside its own properties, read on the device by th
 | `$projectId`, `$sdkVersion` | The project id passed to `init`, and the native SDK's version (sdk-android's or sdk-ios's). |
 | `$platform` | `android` or `ios`. |
 | `$os`, `$osVersion` | `Android` or `iOS`, and the release, such as `15` or `26.1`. |
-| `$device`, `$deviceModel`, `$deviceManufacturer` | The model, such as `Pixel 9` or `iPhone 16 Pro`, and its maker. |
+| `$device`, `$deviceModel`, `$deviceManufacturer` | The model and its maker. On Android, `Build.MODEL`, such as `Pixel 9`; on iOS, the model's identifier, such as `iPhone17,1`. The server names a model it knows in `$device`, such as `iPhone 16 Pro` or `Galaxy S23 Ultra`, and keeps what the device reported in `$deviceModel`. |
 | `$deviceType` | `mobile`, `tv` on Android TV, or `desktop` for an iPhone or iPad app on a Mac. |
 | `$mobile` | `true` on a phone. |
 | `$screenWidth`, `$screenHeight`, `$screenScale` | The screen in dp or points, in the current orientation, and its density. |
@@ -349,14 +361,16 @@ Every event carries these alongside its own properties, read on the device by th
 | `$networkType` | `wifi`, `mobile`, `ethernet`, `vpn` (Android), `bluetooth` (Android), `other`, `none` or `unknown`. On Android only when the app holds `ACCESS_NETWORK_STATE`. |
 | `$url`, `$referrer` | The current and previous screen. |
 
-The device name is never collected.
+The name the user gave the device is never collected.
 
 ## Delivery and storage
 
 - Events are queued and sent in batches, one request at a time. A request that fails for a reason that
   may pass (no network, a timeout, a server error, a captive portal) is retried with exponential
   backoff from `batchMaxWaitMs` (at least a second) up to five minutes. A request the server rejects
-  for good is dropped and logged as an error.
+  for good is dropped and logged as an error. A batch the server accepts can still lose single events,
+  such as one that breaks a validation rule: a warning gives the server's reasons and names the first
+  three invalid events with the rules they broke.
 - Undelivered events, identity and consent are kept in files the native SDKs own: under
   `noBackupFilesDir` on Android, and in Application Support, excluded from backups, on iOS. They survive
   restarts but are not restored onto another device; deleting the app deletes them. Writes are grouped
@@ -373,6 +387,30 @@ The native SDKs log to Logcat under the tag `Pug` on Android, and to the system 
 debug messages with `debug: true`. What the JavaScript layer finds itself, such as an argument of the
 wrong type, a property it cannot send or a missing native module, goes to the JavaScript console with a
 `[Pug]` prefix.
+
+A `logger` receives both instead, unprefixed, in JavaScript: the native SDKs' messages arrive a moment
+after the call that caused them, and never hold event properties or traits. `console` is one, which
+puts the native messages beside your app's own logs:
+
+```ts
+init('your-project-id', { apiKey: 'pub_your_public_key', logger: console })
+```
+
+A logger has `debug(message)`, `warn(message, error?)` and `error(message, error?)`, where `error` is
+what failed: a JavaScript error, or a native one's description, on Android with its stack trace when the
+message is an error. One that throws loses that message, and the first such failure is reported to the
+console, with the message.
+
+A logger must not call Pug: the native messages about that call reach it a moment later, so a logger
+that tracks what it receives never stops, since with `debug: true` every event is logged. Only this
+package's own messages caused while a logger logs go to the console instead.
+
+Each `init` replaces the logger, so a new one takes over at a Fast Refresh. The native SDKs, though,
+keep the logger they start with, like their other options: a `logger` first passed to a later `init`
+gets only this package's messages, and the native warning that this `init` was ignored, until
+`destroy()` and a new `init`, or a restart. While no native SDK runs, as before `init` or after
+`destroy()`, the native messages go to Logcat and the system log, as they do after a reload until the
+next `init` asks for them again.
 
 ## With sdk-android or sdk-ios in the same app
 
@@ -403,8 +441,8 @@ cd example
 bunx expo run:ios   # or: bunx expo run:android
 ```
 
-It runs in dry run, logging events without sending them, until you set a project in
-`example/.env.local`:
+It runs in dry run, logging events to the Metro console without sending them, until you set a project
+in `example/.env.local`:
 
 ```bash
 EXPO_PUBLIC_PUG_PROJECT_ID=your-project-id

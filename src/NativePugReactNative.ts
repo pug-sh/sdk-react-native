@@ -1,5 +1,13 @@
-import type { TurboModule } from 'react-native'
+import type { CodegenTypes, TurboModule } from 'react-native'
 import { TurboModuleRegistry } from 'react-native'
+
+// A native SDK's message, sent once configure() was asked for them: error describes what failed, when
+// something did.
+type LogMessage = {
+  level: 'debug' | 'warn' | 'error'
+  message: string
+  error?: string
+}
 
 // Every method but whenConsentReady returns a value, which makes React Native call it synchronously on
 // the JS thread: calls reach the native SDK in the order JS made them. A void method would run later on
@@ -21,6 +29,7 @@ export interface Spec extends TurboModule {
   isTrackingEnabled(): boolean
   isConsentPending(): boolean
   whenConsentReady(): Promise<void>
+  readonly onLog: CodegenTypes.EventEmitter<LogMessage>
 }
 
 // react-native-web has no TurboModuleRegistry, and calling it there would throw as the app loads. The guard

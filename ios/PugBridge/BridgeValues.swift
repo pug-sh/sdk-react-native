@@ -32,9 +32,32 @@ enum BridgeValues {
     case "t":
       guard let millis = (value as? NSNumber)?.doubleValue, millis.isFinite else { return nil }
       return Date(timeIntervalSince1970: millis / 1000)
+    case "D":
+      guard let parts = value as? [Any], parts.count == 2,
+        let seconds = (parts[0] as? NSNumber)?.doubleValue, !seconds.isNaN,
+        let nanos = (parts[1] as? NSNumber).flatMap({ Int64(exactly: $0.doubleValue) }),
+        nanos.magnitude < 1_000_000_000
+      else { return nil }
+      return duration(seconds: seconds.rounded(.towardZero), nanos: nanos)
     default:
       return nil
     }
+  }
+
+  private static func duration(seconds: Double, nanos: Int64) -> Any {
+    if #available(iOS 16, macOS 13, tvOS 16, watchOS 9, *) {
+      // Saturated rather than trapping, so a duration too long for Int64 seconds still reaches sdk-ios as
+      // one beyond its ±10,000 years, which it reports.
+      let whole: Int64 = seconds >= 0x1p63 ? .max : seconds < -0x1p63 ? .min : Int64(seconds)
+      return Duration(secondsComponent: whole, attosecondsComponent: nanos * 1_000_000_000)
+    }
+    return fallbackSeconds(seconds, nanos: nanos)
+  }
+
+  // iOS 15 has no Duration, so there a duration goes as the number of seconds the server stores one as: a
+  // double, which sdk-ios sends as it is, unchecked against the ±10,000 years.
+  static func fallbackSeconds(_ seconds: Double, nanos: Int64) -> Double {
+    seconds + Double(nanos) / 1e9
   }
 
   private static func isInteger(_ text: String) -> Bool {

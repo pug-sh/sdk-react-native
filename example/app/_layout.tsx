@@ -9,11 +9,12 @@ const endpoint = process.env.EXPO_PUBLIC_PUG_ENDPOINT
 const configured = Boolean(projectId && apiKey)
 
 // At module scope, so it runs before the first render. Fast Refresh runs it again, which the native SDK
-// ignores with a warning.
+// ignores with a warning. The logger shows the native SDKs' messages in the Metro console.
 init(projectId || 'example-project', {
   apiKey: apiKey || 'pub_example',
   debug: true,
   dryRun: !configured,
+  logger: console,
   ...(endpoint ? { endpoint } : {}),
 })
 

@@ -37,6 +37,32 @@ import Testing
     #expect(BridgeValues.properties(["f": ["i", NSNumber(value: 1.5)]])["f"] as? Double == 1.5)
   }
 
+  @Test func decodesADurationFromItsWholeSecondsAndNanoseconds() {
+    let out = BridgeValues.properties([
+      "d": ["D", [NSNumber(value: 1.0), NSNumber(value: 500_000_000.0)]],
+      "n": ["D", [NSNumber(value: -1.0), NSNumber(value: -500_000_000.0)]],
+      "z": ["D", [NSNumber(value: 0.0), NSNumber(value: 1.0)]],
+    ])
+    #expect(out["d"] as? Duration == .milliseconds(1500))
+    #expect(out["n"] as? Duration == .milliseconds(-1500))
+    #expect(out["z"] as? Duration == .nanoseconds(1))
+  }
+
+  @Test func saturatesADurationTooLongForItsSecondsForSdkIosToReport() {
+    let out = BridgeValues.properties([
+      "far": ["D", [NSNumber(value: 1e20), NSNumber(value: 0.0)]],
+      "back": ["D", [NSNumber(value: -1e20), NSNumber(value: 0.0)]],
+    ])
+    #expect(out["far"] as? Duration == Duration(secondsComponent: .max, attosecondsComponent: 0))
+    #expect(out["back"] as? Duration == Duration(secondsComponent: .min, attosecondsComponent: 0))
+  }
+
+  @Test func sendsADurationAsItsSecondsWhereThereIsNoDuration() {
+    #expect(BridgeValues.fallbackSeconds(1, nanos: 500_000_000) == 1.5)
+    #expect(BridgeValues.fallbackSeconds(-1, nanos: -500_000_000) == -1.5)
+    #expect(BridgeValues.fallbackSeconds(0, nanos: 1) == 1e-9)
+  }
+
   @Test func skipsMalformedEntries() {
     let out = BridgeValues.properties([
       "a": "x",
@@ -46,6 +72,12 @@ import Testing
       "e": ["I", "12a"],
       "f": ["t", NSNumber(value: Double.nan)],
       "g": ["s", NSNumber(value: 1)],
+      "h": ["D", NSNumber(value: 1)],
+      "j": ["D", [NSNumber(value: 1)]],
+      "k": ["D", [NSNumber(value: Double.nan), NSNumber(value: 0)]],
+      "m": ["D", [NSNumber(value: 1), "x"]],
+      "o": ["D", [NSNumber(value: 1), NSNumber(value: 1e9)]],
+      "p": ["D", [NSNumber(value: 1), NSNumber(value: 0.5)]],
     ])
     #expect(out.isEmpty)
   }

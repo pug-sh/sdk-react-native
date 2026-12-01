@@ -258,16 +258,153 @@ describe('whenConsentReady', () => {
   })
 })
 
+describe('logger', () => {
+  const recorder = () => {
+    const calls: unknown[][] = []
+    const logger = {
+      debug: (...args: unknown[]) => void calls.push(['debug', ...args]),
+      warn: (...args: unknown[]) => void calls.push(['warn', ...args]),
+      error: (...args: unknown[]) => void calls.push(['error', ...args]),
+    }
+    return { calls, logger }
+  }
+
+  test('asks the native SDK for its messages and hands them over at their level', async () => {
+    const { pug, native } = await load()
+    const { calls, logger } = recorder()
+    pug.init('proj', { apiKey: 'pub_x', logger })
+    expect(native?.configure.mock.calls).toEqual([
+      ['proj', { apiKey: 'pub_x', autoScreenViews: false, memoryStorage: false, logger: true }],
+    ])
+    native?.emitLog({ level: 'debug', message: 'd' })
+    native?.emitLog({ level: 'warn', message: 'w', error: 'java.io.IOException: timeout' })
+    native?.emitLog({ level: 'error', message: 'e' })
+    native?.emitLog({ level: 'error', message: 'f', error: 'java.lang.IllegalStateException: closed' })
+    native?.emitLog({ level: 'info', message: 'i' })
+    expect(calls).toEqual([
+      ['debug', 'd'],
+      ['warn', 'w', 'java.io.IOException: timeout'],
+      ['error', 'e'],
+      ['error', 'f', 'java.lang.IllegalStateException: closed'],
+      ['warn', 'i'],
+    ])
+    expect(warn).not.toHaveBeenCalled()
+  })
+
+  test("takes this package's messages too, init()'s own included, without the console's prefix", async () => {
+    const { pug } = await load()
+    const { calls, logger } = recorder()
+    pug.init('proj', { apiKey: 'pub_x', logger, bogus: 1 } as never)
+    pug.track(42 as unknown as string)
+    expect(calls).toEqual([
+      ['warn', expect.stringMatching(/^Unknown init\(\) option "bogus"/)],
+      ['warn', expect.stringMatching(/^track\(\) was dropped: .*kind must be a string/)],
+    ])
+    expect(warn).not.toHaveBeenCalled()
+  })
+
+  test('starts the SDK without the native messages where it cannot listen for them', async () => {
+    const native = fakeNative()
+    Reflect.deleteProperty(native, 'onLog')
+    const { pug } = await load(native)
+    const { calls, logger } = recorder()
+    pug.init('proj', { apiKey: 'pub_x', logger })
+    expect(native.configure.mock.calls).toEqual([
+      ['proj', { apiKey: 'pub_x', autoScreenViews: false, memoryStorage: false }],
+    ])
+    expect(calls).toEqual([
+      ['error', expect.stringContaining("cannot receive the native SDK's messages"), expect.any(TypeError)],
+    ])
+  })
+
+  test('hands each native message once to the logger of the latest init(), across destroy()', async () => {
+    const { pug, native } = await load()
+    const first = recorder()
+    const second = recorder()
+    pug.init('proj', { apiKey: 'pub_x', logger: first.logger })
+    pug.destroy()
+    pug.init('proj', { apiKey: 'pub_x', logger: second.logger })
+    native?.emitLog({ level: 'warn', message: 'w' })
+    expect(first.calls).toEqual([])
+    expect(second.calls).toEqual([['warn', 'w']])
+    expect(native?.configure.mock.calls.map(([, options]) => options)).toEqual([
+      expect.objectContaining({ logger: true }),
+      expect.objectContaining({ logger: true }),
+    ])
+  })
+
+  test('asks for the native messages once a later init() brings one', async () => {
+    const { pug, native } = await load()
+    const { calls, logger } = recorder()
+    pug.init('proj', { apiKey: 'pub_x' })
+    pug.init('proj', { apiKey: 'pub_x', logger })
+    expect(native?.configure.mock.calls[1]?.[1]).toEqual(expect.objectContaining({ logger: true }))
+    native?.emitLog({ level: 'warn', message: 'w' })
+    expect(calls).toEqual([['warn', 'w']])
+  })
+
+  test('does not listen without one', async () => {
+    const { pug, native } = await load()
+    pug.init('proj', { apiKey: 'pub_x' })
+    expect(native?.onLog).not.toHaveBeenCalled()
+  })
+
+  test('gives way to the console after an init() without one', async () => {
+    const { pug, native } = await load()
+    const { calls, logger } = recorder()
+    pug.init('proj', { apiKey: 'pub_x', logger })
+    pug.init('proj', { apiKey: 'pub_x' })
+    native?.emitLog({ level: 'warn', message: 'late' })
+    expect(calls).toEqual([])
+    expect(warnings()).toEqual(['[Pug] late'])
+  })
+
+  test('reports a logger that throws once, and never throws into the app', async () => {
+    const { pug } = await load()
+    const logger = {
+      debug: () => {},
+      warn: () => {
+        throw new Error('logger down')
+      },
+      error: () => {},
+    }
+    pug.init('proj', { apiKey: 'pub_x', logger })
+    expect(() => {
+      pug.track(1 as unknown as string)
+      pug.track(2 as unknown as string)
+    }).not.toThrow()
+    expect(warnings()).toEqual([expect.stringMatching(/logger threw on ".*kind must be a string"/)])
+  })
+
+  test("sends this package's messages a logger causes while it logs to the console, not back to it", async () => {
+    const { pug } = await load()
+    const calls: string[] = []
+    const logger = {
+      debug: () => {},
+      warn: (message: string) => {
+        calls.push(message)
+        pug.track(7 as unknown as string)
+      },
+      error: () => {},
+    }
+    pug.init('proj', { apiKey: 'pub_x', logger })
+    pug.track(1 as unknown as string)
+    expect(calls).toEqual([expect.stringContaining('kind must be a string')])
+    expect(warnings()).toEqual([expect.stringMatching(/^\[Pug\] .*kind must be a string/)])
+  })
+})
+
 test('never throws when every native method throws, and the getters answer "not known"', async () => {
   const native = fakeNative()
   for (const method of Object.values(native)) {
+    if (!vi.isMockFunction(method)) continue
     method.mockImplementation(() => {
       throw new Error('boom')
     })
   }
   const { pug } = await load(native)
   expect(() => {
-    pug.init('proj', { apiKey: 'pub_x' })
+    pug.init('proj', { apiKey: 'pub_x', logger: { debug: () => {}, warn: () => {}, error: () => {} } })
     pug.track('k', { a: 1 })
     pug.identify('u', { plan: 'pro' })
     pug.screen('Home')

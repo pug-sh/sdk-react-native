@@ -1,8 +1,8 @@
 import { useSyncExternalStore } from 'react'
-import { log } from './log.js'
+import { log, setLogger } from './log.js'
 import type { Spec } from './NativePugReactNative.js'
 import { nativeModule } from './native.js'
-import { toNativeOptions } from './options.js'
+import { loggerOf, toNativeOptions } from './options.js'
 import type {
   InitOptions,
   Properties,
@@ -65,6 +65,25 @@ const consentReady = (name: string): Promise<void> =>
     })
   })
 
+let listeningToNative = false
+
+// Once per JS runtime: the glue sends to this listener until the React instance goes, even after an init()
+// without a logger, and log.ts gives each message to the logger set last, or the console.
+const listenToNativeLogs = (native: Spec): boolean => {
+  if (listeningToNative) return true
+  try {
+    native.onLog(({ level, message, error }) => {
+      if (level === 'debug') log.debug(message)
+      else if (level === 'error') log.error(message, error)
+      else log.warn(message, error)
+    })
+    listeningToNative = true
+  } catch (error) {
+    log.error("The logger cannot receive the native SDK's messages", error)
+  }
+  return listeningToNative
+}
+
 /**
  * Starts the SDK for [projectId]. Call it once, at startup; a second call is ignored by the native SDK
  * with a warning. Throws, synchronously, for a blank project id, options without an API key, or what the
@@ -77,7 +96,13 @@ export const init = (projectId: string, options: InitOptions): void => {
   if (!isObject(options) || typeof options.apiKey !== 'string' || options.apiKey.trim() === '') {
     throw new Error('Pug: init() needs options with an apiKey')
   }
-  const rejected = call('init', null, native => native.configure(projectId, toNativeOptions(options)))
+  // First, so the logger hears what init() itself reports.
+  const logger = loggerOf(options)
+  setLogger(logger)
+  const rejected = call('init', null, native => {
+    const nativeLogs = logger !== undefined && listenToNativeLogs(native)
+    return native.configure(projectId, toNativeOptions(options, nativeLogs))
+  })
   if (typeof rejected === 'string') throw new Error(rejected)
   const generation = consentGeneration
   consentReady('init').then(() => {

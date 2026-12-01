@@ -1,5 +1,5 @@
 import { log } from './log.js'
-import type { InitOptions } from './types.js'
+import type { InitOptions, Logger } from './types.js'
 
 /** `init()`'s options as the native glue reads them: Android's names, in milliseconds. */
 export interface NativeOptions {
@@ -18,6 +18,7 @@ export interface NativeOptions {
   autoInstallEvents?: boolean
   autoScreenViews: boolean
   memoryStorage: boolean
+  logger?: true
 }
 
 interface Rule {
@@ -52,22 +53,46 @@ const PASSED = new Map<string, Rule>([
   ['autoInstallEvents', BOOLEAN],
 ])
 
-const STORAGE: Rule = {
-  check: value => value === 'files' || value === 'memory',
-  reason: 'it must be "files" or "memory"',
+// A getter that throws makes it no logger, rather than an error out of init().
+const isLogger = (value: unknown): value is Logger => {
+  try {
+    if (typeof value !== 'object' || value === null) return false
+    const { debug, warn, error } = value as { [key: string]: unknown }
+    return typeof debug === 'function' && typeof warn === 'function' && typeof error === 'function'
+  } catch {
+    return false
+  }
+}
+
+// The options this package maps rather than passes through.
+const MAPPED = new Map<string, Rule>([
+  ['nativeScreenViews', BOOLEAN],
+  ['storage', { check: value => value === 'files' || value === 'memory', reason: 'it must be "files" or "memory"' }],
+  ['logger', { check: isLogger, reason: 'it must have debug, warn and error functions' }],
+])
+
+/** The `logger` option, when it is one. */
+export const loggerOf = (options: InitOptions): Logger | undefined => {
+  try {
+    const { logger } = options
+    return isLogger(logger) ? logger : undefined
+  } catch {
+    return undefined
+  }
 }
 
 /**
  * The options set in [options], checked by type, for the native glue. Unset ones are not sent, so the
  * native SDKs' defaults stay the only ones; activities and view controllers are not screens unless
- * `nativeScreenViews` says so.
+ * `nativeScreenViews` says so. A `logger` cannot cross the bridge: [nativeLogs] asks for the native
+ * messages instead, once JavaScript listens for them.
  */
-export const toNativeOptions = (options: InitOptions): NativeOptions => {
+export const toNativeOptions = (options: InitOptions, nativeLogs: boolean): NativeOptions => {
   const out: NativeOptions = { apiKey: options.apiKey, autoScreenViews: false, memoryStorage: false }
   const fields = out as unknown as Record<string, unknown>
   for (const [key, value] of Object.entries(options)) {
     if (key === 'apiKey') continue
-    const rule = PASSED.get(key) ?? (key === 'nativeScreenViews' ? BOOLEAN : key === 'storage' ? STORAGE : undefined)
+    const rule = PASSED.get(key) ?? MAPPED.get(key)
     if (rule === undefined) {
       log.warn(`Unknown init() option "${key}" was ignored`)
       continue
@@ -79,7 +104,8 @@ export const toNativeOptions = (options: InitOptions): NativeOptions => {
     }
     if (key === 'nativeScreenViews') out.autoScreenViews = value === true
     else if (key === 'storage') out.memoryStorage = value === 'memory'
-    else fields[key] = value
+    else if (key !== 'logger') fields[key] = value
   }
+  if (nativeLogs) out.logger = true
   return out
 }

@@ -10,10 +10,19 @@ import Foundation
 /// calls can be made from any thread, the JS thread included.
 @objc(PugBridge)
 public final class PugBridge: NSObject {
-  /// Starts sdk-ios; nil, or the configuration error `init()` throws in JS.
-  @objc public static func configure(_ projectId: String, options: [String: Any]) -> String? {
+  /// Starts sdk-ios; nil, or the configuration error `init()` throws in JS. With the `logger` option,
+  /// `logSink` receives the messages of an sdk-ios whose logger is the relay, until `logOwner` detaches, as
+  /// the module does when invalidated.
+  @objc public static func configure(
+    _ projectId: String, options: [String: Any], logOwner: AnyObject,
+    logSink: @escaping @Sendable (String, String, String?) -> Void
+  ) -> String? {
     do {
-      try Pug.initialize(projectId: projectId, options: try BridgeConfig.options(from: options))
+      let options = try BridgeConfig.options(from: options)
+      // Also when sdk-ios ignores this call as a second one, as after a reload: an earlier call may have made
+      // the relay its logger.
+      if options.logger != nil { LogRelay.shared.attach(logOwner, logSink) }
+      try Pug.initialize(projectId: projectId, options: options)
       return nil
     } catch let error as BridgeConfigError {
       return error.message
@@ -81,5 +90,9 @@ public final class PugBridge: NSObject {
 
   @objc public static func whenConsentReady(_ callback: @escaping @Sendable () -> Void) {
     Pug.whenConsentReady { callback() }
+  }
+
+  @objc public static func detachLogSink(_ owner: AnyObject) {
+    LogRelay.shared.detach(owner)
   }
 }

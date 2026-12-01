@@ -17,8 +17,10 @@ export {
   whenConsentReady,
 } from './pug.js'
 export type {
+  Duration,
   InitOptions,
   JsonValue,
+  Logger,
   NavigationRefLike,
   Properties,
   PropValue,

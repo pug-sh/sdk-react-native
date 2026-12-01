@@ -25,6 +25,7 @@ import Testing
     #expect(options.autoInstallEvents == defaults.autoInstallEvents)
     #expect(options.storage == nil)
     #expect(options.autoScreenViews == false)
+    #expect(options.logger == nil)
   }
 
   @Test func readsEveryOptionAndConvertsMillisecondsToSeconds() throws {
@@ -44,6 +45,7 @@ import Testing
       "autoInstallEvents": NSNumber(value: false),
       "autoScreenViews": NSNumber(value: true),
       "memoryStorage": NSNumber(value: true),
+      "logger": NSNumber(value: true),
     ])
     #expect(options.endpoint == URL(string: "https://e.example"))
     #expect(options.debug == true)
@@ -59,6 +61,7 @@ import Testing
     #expect(options.autoInstallEvents == false)
     #expect(options.autoScreenViews == true)
     #expect(options.storage is Pug.MemoryStorage)
+    #expect((options.logger as? LogRelay) === LogRelay.shared)
   }
 
   @Test func refusesAnEndpointThatIsNotAURL() {
