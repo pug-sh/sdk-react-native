@@ -14,6 +14,31 @@ enum BridgeValues {
     return decoded
   }
 
+  /// The traits of `identify()`, which the JS layer sends as JSON text because React Native drops a null
+  /// nested in a dictionary it hands to iOS. Every number becomes a double, as React Native hands one over,
+  /// so sdk-ios maps the traits as before. Nil for text that is not a JSON object.
+  static func traits(_ json: String) -> [String: Any]? {
+    guard let object = try? JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any] else {
+      return nil
+    }
+    return object.mapValues(bridged)
+  }
+
+  private static func bridged(_ value: Any) -> Any {
+    switch value {
+    case let number as NSNumber where ObjectIdentifier(type(of: number)) != booleanNumberType:
+      return NSNumber(value: number.doubleValue)
+    case let array as [Any]:
+      return array.map(bridged)
+    case let object as [String: Any]:
+      return object.mapValues(bridged)
+    default:
+      return value
+    }
+  }
+
+  private static let booleanNumberType = ObjectIdentifier(type(of: NSNumber(value: true)))
+
   private static func decode(_ tag: String, _ value: Any) -> Any? {
     switch tag {
     case "s":

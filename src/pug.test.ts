@@ -129,14 +129,20 @@ describe('track', () => {
 })
 
 describe('identify', () => {
-  test('sends the external id and the traits as JSON values', async () => {
+  test('sends the external id and the traits as JSON text', async () => {
     const { pug, native } = await load()
     pug.identify('user-42', { plan: 'pro', since: new Date(0) })
     pug.identify('user-42')
     expect(native?.identify.mock.calls).toEqual([
-      ['user-42', { plan: 'pro', since: '1970-01-01T00:00:00.000Z' }],
+      ['user-42', '{"plan":"pro","since":"1970-01-01T00:00:00.000Z"}'],
       ['user-42', null],
     ])
+  })
+
+  test('keeps a null nested in the traits', async () => {
+    const { pug, native } = await load()
+    pug.identify('u', { deep: { x: null, n: Number.NaN }, tags: [null] })
+    expect(native?.identify.mock.calls).toEqual([['u', '{"deep":{"x":null,"n":null},"tags":[null]}']])
   })
 
   test('drops an external id that is not a string', async () => {

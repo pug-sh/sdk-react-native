@@ -139,7 +139,7 @@ export const identify = (externalId: string, traits?: Traits): void => {
       log.warn('identify() was dropped: the external id must be a string')
       return
     }
-    let encoded: object | null = null
+    let encoded: string | null = null
     if (isObject(traits)) encoded = encodeTraits(traits)
     else if (traits != null) log.warn('identify() traits were ignored: they must be an object')
     native.identify(externalId, encoded)

@@ -97,4 +97,27 @@ class BridgeValuesTest {
         )
         assertEquals(emptyMap(), decoded)
     }
+
+    @Test
+    fun `reads traits from JSON text, keeping nested nulls and every number a double`() {
+        val traits = BridgeValues.traits(
+            """{"plan":"pro","age":42,"ok":true,"none":null,"nested":{"tags":["a",null],"deep":{"x":null,"n":1.5}}}""",
+        )
+        assertEquals(
+            mapOf(
+                "plan" to "pro",
+                "age" to 42.0,
+                "ok" to true,
+                "none" to null,
+                "nested" to mapOf("tags" to listOf("a", null), "deep" to mapOf("x" to null, "n" to 1.5)),
+            ),
+            traits,
+        )
+    }
+
+    @Test
+    fun `reads no traits from text that is not a JSON object`() {
+        assertEquals(null, BridgeValues.traits("[1]"))
+        assertEquals(null, BridgeValues.traits("{"))
+    }
 }

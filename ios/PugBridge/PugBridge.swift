@@ -39,9 +39,9 @@ public final class PugBridge: NSObject {
     Pug.track(kind, properties: properties.map(BridgeValues.properties), options: options)
   }
 
-  /// Traits are JSON values already (src/values.ts): sdk-ios keeps their nesting.
-  @objc public static func identify(_ externalId: String, traits: [String: Any]?) {
-    Pug.identify(externalId, traits: traits)
+  /// Traits are JSON text (src/values.ts): sdk-ios keeps their nesting.
+  @objc public static func identify(_ externalId: String, traits: String?) {
+    Pug.identify(externalId, traits: traits.flatMap(BridgeValues.traits))
   }
 
   @objc public static func screen(_ name: String) {

@@ -160,15 +160,15 @@ export const encodeProperties = (kind: string, props: Properties): BridgePropert
   return out
 }
 
-/** The traits of `identify()` as JSON values: nested ones are kept, unlike properties. */
-export const encodeTraits = (traits: Traits): { [key: string]: JsonValue } => {
+/** The traits of `identify()` as JSON text: nested ones are kept, unlike properties. */
+export const encodeTraits = (traits: Traits): string => {
   const out: { [key: string]: JsonValue } = {}
   let keys: string[]
   try {
     keys = Object.keys(traits)
   } catch {
     log.warn('The traits could not be read')
-    return out
+    return '{}'
   }
   for (const key of keys) {
     try {
@@ -197,5 +197,10 @@ export const encodeTraits = (traits: Traits): { [key: string]: JsonValue } => {
       log.warn(`Trait "${key}" was dropped: reading it threw`)
     }
   }
-  return out
+  // JSON.stringify escapes a lone surrogate, as in a string cut through an emoji, and iOS's JSONSerialization
+  // rejects that escape and with it every trait: it goes as U+FFFD, what the bridge makes of one in a string.
+  // An escaped backslash is matched whole, so the text after it is not read as an escape.
+  return JSON.stringify(out).replace(/\\(\\|ud[89a-f][0-9a-f]{2})/g, (escape, body: string) =>
+    body === '\\' ? escape : '\ufffd',
+  )
 }

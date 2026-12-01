@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- On iOS, a null nested in `identify()`'s traits, or a non-finite number there, which becomes null as in
+  JSON, is sent as null, as on Android; until now it was left out.
 - Bundles `sh.pug:android` 0.3.0 and sdk-ios 0.2.0 (commit `531b5763`), with the event schemas at their
   proto commit, `432c927edc274179ad23f1498a6ad20d`.
 - Durations go out as durations, which the server stores as seconds: a well-known event's `<name>Ms`,
