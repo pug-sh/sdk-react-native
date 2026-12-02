@@ -4,8 +4,8 @@ Open-source product analytics SDK for React Native, from [Pug](https://pug.sh): 
 identity, sessions, consent, and batched delivery that survives restarts and bad networks, on Pug's
 native Android and iOS SDKs.
 
-- React Native 0.83 or newer, on the New Architecture. Bare apps, and Expo apps with a development
-  build; not Expo Go, which cannot load native code.
+- React Native 0.83 or newer, on the New Architecture. Expo is optional: it works in bare React
+  Native apps, and in Expo apps with a development build (not Expo Go, which cannot load native code).
 - Bundles [sdk-android](https://github.com/pug-sh/sdk-android) 0.3.0 and
   [sdk-ios](https://github.com/pug-sh/sdk-ios) 0.2.0, so what happens on the device is theirs: the
   queue and retries, storage, sessions, consent, app lifecycle, install detection and
