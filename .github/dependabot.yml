@@ -3,12 +3,17 @@ updates:
   - package-ecosystem: "bun"
     directory: "/"
     schedule:
-      interval: "weekly"
+      interval: "monthly"
     # An Expo SDK pins React Native, React and its own packages together: bumped one at a time they
-    # leave the example on versions the SDK never shipped, so they move as one pull request.
+    # leave the example on versions the SDK never shipped, so they move as one pull request. Its group
+    # comes first, since a dependency joins the first group that matches; bun-minor-patch takes the
+    # rest's minor and patch updates.
     groups:
       expo-sdk:
         patterns: ["expo", "expo-*", "@expo/*", "react", "react-native", "react-native-*", "@types/react"]
+      bun-minor-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
     # React refuses to load beside a react-dom of any other version, and react stays at the Expo SDK's
     # pin, so Dependabot would bump react-dom alone. Move it by hand with react.
     ignore:
@@ -17,4 +22,8 @@ updates:
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
-      interval: "weekly"
+      interval: "monthly"
+    groups:
+      actions-minor-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
