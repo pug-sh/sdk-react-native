@@ -1,6 +1,6 @@
 {
   "name": "@pug-sh/react-native",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Open-source product analytics SDK for React Native, on Pug's native Android and iOS SDKs: app opens, installs and screen views, identity, sessions and a consent gate.",
   "type": "module",
   "main": "./lib/index.js",

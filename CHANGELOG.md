@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1
+
+- The README says Expo is optional: the SDK works in bare React Native apps and in Expo apps with a
+  development build. The bundled native SDKs are unchanged: `sh.pug:android` 0.3.0 and sdk-ios 0.2.0.
+
 ## 0.1.0
 
 The first release.
