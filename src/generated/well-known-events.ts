@@ -16,6 +16,7 @@ export interface WellKnownEventPropsMap {
     category?: string | undefined
     brand?: string | undefined
     sku?: string | undefined
+    productName?: string | undefined
   }
   api_key_created: {
     apiKeyId?: string | undefined
@@ -148,7 +149,7 @@ export interface WellKnownEventPropsMap {
     role?: string | undefined
   }
   /**
-   * mute_duration is optional — populate when the mute is time-bounded
+   * mute_duration is optional: populate when the mute is time-bounded
    * (e.g. "mute for 1h"); leave unset for indefinite mutes.
    */
   chat_member_muted: {
@@ -176,12 +177,18 @@ export interface WellKnownEventPropsMap {
     conversationType?: string | undefined
     reason?: string | undefined
     threadId?: string | undefined
+    messageType?: string | undefined
   }
+  /**
+   * `character_count` is the message's length after the edit.
+   */
   chat_message_edited: {
     conversationId: string
     messageId?: string | undefined
     conversationType?: string | undefined
     threadId?: string | undefined
+    messageType?: string | undefined
+    characterCount?: number | undefined
   }
   chat_message_failed: {
     conversationId: string
@@ -189,18 +196,21 @@ export interface WellKnownEventPropsMap {
     conversationType?: string | undefined
     reason: string
     threadId?: string | undefined
+    messageType?: string | undefined
   }
   chat_message_pinned: {
     conversationId: string
     messageId?: string | undefined
     conversationType?: string | undefined
     threadId?: string | undefined
+    messageType?: string | undefined
   }
   chat_message_read: {
     conversationId: string
     messageId?: string | undefined
     conversationType?: string | undefined
     threadId?: string | undefined
+    messageType?: string | undefined
   }
   chat_message_received: {
     conversationId: string
@@ -227,6 +237,7 @@ export interface WellKnownEventPropsMap {
     messageId?: string | undefined
     conversationType?: string | undefined
     threadId?: string | undefined
+    messageType?: string | undefined
   }
   /**
    * `reaction` is the literal reaction value (emoji, shortcode, sticker id),
@@ -292,6 +303,8 @@ export interface WellKnownEventPropsMap {
     couponCode?: string | undefined
     cartId?: string | undefined
     reason?: string | undefined
+    discountAmount?: number | undefined
+    currency?: string | undefined
   }
   email_verified: {}
   /**
@@ -392,12 +405,16 @@ export interface WellKnownEventPropsMap {
     amount?: number | undefined
     currency?: string | undefined
     reason?: string | undefined
+    planId?: string | undefined
+    planName?: string | undefined
   }
   invoice_paid: {
     invoiceId: string
     subscriptionId?: string | undefined
     amount?: number | undefined
     currency?: string | undefined
+    planId?: string | undefined
+    planName?: string | undefined
   }
   /**
    * Common method values: "totp", "sms", "email", "webauthn", "backup_codes".
@@ -443,6 +460,8 @@ export interface WellKnownEventPropsMap {
     amount?: number | undefined
     currency?: string | undefined
     reason?: string | undefined
+    planId?: string | undefined
+    planName?: string | undefined
   }
   payment_method_added: {
     paymentMethodId?: string | undefined
@@ -458,9 +477,11 @@ export interface WellKnownEventPropsMap {
     subscriptionId?: string | undefined
     amount?: number | undefined
     currency?: string | undefined
+    planId?: string | undefined
+    planName?: string | undefined
   }
   /**
-   * A list/category/search-results impression — fired when the user views a
+   * A list/category/search-results impression, fired when the user views a
    * collection of products rather than a single product detail page.
    */
   product_list_viewed: {
@@ -479,8 +500,9 @@ export interface WellKnownEventPropsMap {
     currency?: string | undefined
   }
   /**
-   * Equivalent to Segment's "Order Completed" event. Fires once per successful
-   * order, after payment is confirmed.
+   * Fires once per successful order, after payment is confirmed. Common
+   * `payment_method` values: "card", "apple_pay", "google_pay", "paypal",
+   * "upi", "sepa_debit", "ach", "ideal".
    */
   purchase: {
     productId?: string | undefined
@@ -491,6 +513,8 @@ export interface WellKnownEventPropsMap {
     category?: string | undefined
     brand?: string | undefined
     sku?: string | undefined
+    productName?: string | undefined
+    paymentMethod?: string | undefined
   }
   recommendation_clicked: {
     recommendationId: string
@@ -520,6 +544,7 @@ export interface WellKnownEventPropsMap {
     category?: string | undefined
     brand?: string | undefined
     sku?: string | undefined
+    productName?: string | undefined
   }
   scroll: {
     percent?: number | undefined
@@ -533,10 +558,32 @@ export interface WellKnownEventPropsMap {
     resultId: string
     index?: number | undefined
   }
-  share: {}
-  signin: {}
+  /**
+   * Common `content_type` values: "article", "product", "image", "video",
+   * "link". Common `method` values: "copy_link", "email", "sms", "whatsapp",
+   * "facebook", "x", "linkedin". `item_id` is the shared item's own
+   * identifier, such as a product or post id.
+   */
+  share: {
+    contentType?: string | undefined
+    method?: string | undefined
+    itemId?: string | undefined
+  }
+  /**
+   * `method` is how the person signed in. Common values: "email", "google",
+   * "github", "apple", "sso" (an organization's SAML or OIDC identity provider).
+   */
+  signin: {
+    method?: string | undefined
+  }
   signout: {}
-  signup: {}
+  /**
+   * `method` is how the person signed up. Common values: "email", "google",
+   * "github", "apple", "sso" (an organization's SAML or OIDC identity provider).
+   */
+  signup: {
+    method?: string | undefined
+  }
   sort_changed: {
     key: string
     direction?: string | undefined
@@ -545,33 +592,40 @@ export interface WellKnownEventPropsMap {
     subscriptionId: string
     planId?: string | undefined
     reason?: string | undefined
+    planName?: string | undefined
   }
   subscription_changed: {
     subscriptionId: string
     previousPlanId?: string | undefined
     newPlanId?: string | undefined
+    previousPlanName?: string | undefined
+    newPlanName?: string | undefined
   }
   subscription_paused: {
     subscriptionId: string
     planId?: string | undefined
     reason?: string | undefined
+    planName?: string | undefined
   }
   subscription_renewed: {
     subscriptionId: string
     planId?: string | undefined
     amount?: number | undefined
     currency?: string | undefined
+    planName?: string | undefined
   }
   subscription_resumed: {
     subscriptionId: string
     planId?: string | undefined
     reason?: string | undefined
+    planName?: string | undefined
   }
   subscription_started: {
     subscriptionId: string
     planId?: string | undefined
     amount?: number | undefined
     currency?: string | undefined
+    planName?: string | undefined
   }
   /**
    * Fired in advance of a trial converting (e.g. 3 days before). Useful for
@@ -581,6 +635,7 @@ export interface WellKnownEventPropsMap {
     subscriptionId: string
     planId?: string | undefined
     trialId?: string | undefined
+    planName?: string | undefined
   }
   support_chat_started: {
     conversationId: string
@@ -604,14 +659,22 @@ export interface WellKnownEventPropsMap {
   survey_started: {
     surveyId: string
   }
+  /**
+   * `amount` is the price of the plan the trial converted to. The first charge
+   * arrives as its own invoice_paid or payment_succeeded, so don't sum the two.
+   */
   trial_converted: {
     trialId?: string | undefined
     subscriptionId?: string | undefined
     planId?: string | undefined
+    amount?: number | undefined
+    currency?: string | undefined
+    planName?: string | undefined
   }
   trial_started: {
     trialId?: string | undefined
     planId?: string | undefined
+    planName?: string | undefined
   }
   video_completed: {
     videoId: string
@@ -649,10 +712,18 @@ export interface WellKnownEventPropsMap {
     wishlistId?: string | undefined
     price?: number | undefined
     currency?: string | undefined
+    category?: string | undefined
+    brand?: string | undefined
+    productName?: string | undefined
   }
   wishlist_removed: {
     productId: string
     wishlistId?: string | undefined
+    price?: number | undefined
+    currency?: string | undefined
+    category?: string | undefined
+    brand?: string | undefined
+    productName?: string | undefined
   }
   workspace_created: {
     workspaceId: string

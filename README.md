@@ -6,8 +6,8 @@ native Android and iOS SDKs.
 
 - React Native 0.83 or newer, on the New Architecture. Expo is optional: it works in bare React
   Native apps, and in Expo apps with a development build (not Expo Go, which cannot load native code).
-- Bundles [sdk-android](https://github.com/pug-sh/sdk-android) 0.3.0 and
-  [sdk-ios](https://github.com/pug-sh/sdk-ios) 0.2.0, so what happens on the device is theirs: the
+- Bundles [sdk-android](https://github.com/pug-sh/sdk-android) 0.4.0 and
+  [sdk-ios](https://github.com/pug-sh/sdk-ios) 0.3.0, so what happens on the device is theirs: the
   queue and retries, storage, sessions, consent, app lifecycle, install detection and
   auto-properties. This package adds the JavaScript API, typed events and screen tracking for React
   Navigation and Expo Router.
