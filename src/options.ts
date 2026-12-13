@@ -1,5 +1,6 @@
 import { log } from './log.js'
 import type { InitOptions, Logger } from './types.js'
+import { SDK_NAME, SDK_VERSION } from './version.js'
 
 /** `init()`'s options as the native glue reads them: Android's names, in milliseconds. */
 export interface NativeOptions {
@@ -19,6 +20,9 @@ export interface NativeOptions {
   autoScreenViews: boolean
   memoryStorage: boolean
   logger?: true
+  /** This package, which the native SDKs name in `$lib` and `$sdkVersion` in place of themselves. */
+  wrapperName: string
+  wrapperVersion: string
 }
 
 interface Rule {
@@ -88,7 +92,13 @@ export const loggerOf = (options: InitOptions): Logger | undefined => {
  * messages instead, once JavaScript listens for them.
  */
 export const toNativeOptions = (options: InitOptions, nativeLogs: boolean): NativeOptions => {
-  const out: NativeOptions = { apiKey: options.apiKey, autoScreenViews: false, memoryStorage: false }
+  const out: NativeOptions = {
+    apiKey: options.apiKey,
+    autoScreenViews: false,
+    memoryStorage: false,
+    wrapperName: SDK_NAME,
+    wrapperVersion: SDK_VERSION,
+  }
   const fields = out as unknown as Record<string, unknown>
   for (const [key, value] of Object.entries(options)) {
     if (key === 'apiKey') continue

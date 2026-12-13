@@ -9,6 +9,7 @@ class BridgeConfigTest {
         assertEquals(
             BridgeConfig(
                 "pub_x", null, null, null, null, null, null, null, null, null, null, null, null, false, false, false,
+                null, null,
             ),
             BridgeConfig.from(mapOf("apiKey" to "pub_x", "autoScreenViews" to false, "memoryStorage" to false)),
         )
@@ -34,6 +35,8 @@ class BridgeConfigTest {
                 "autoScreenViews" to true,
                 "memoryStorage" to true,
                 "logger" to true,
+                "wrapperName" to "sdk-react-native",
+                "wrapperVersion" to "1.2.3",
             ),
         )
         assertEquals(
@@ -54,6 +57,8 @@ class BridgeConfigTest {
                 autoScreenViews = true,
                 memoryStorage = true,
                 logger = true,
+                wrapperName = "sdk-react-native",
+                wrapperVersion = "1.2.3",
             ),
             config,
         )

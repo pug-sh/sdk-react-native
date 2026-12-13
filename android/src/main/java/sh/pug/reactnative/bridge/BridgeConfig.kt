@@ -23,6 +23,8 @@ internal data class BridgeConfig(
     val autoScreenViews: Boolean,
     val memoryStorage: Boolean,
     val logger: Boolean,
+    val wrapperName: String?,
+    val wrapperVersion: String?,
 ) {
     companion object {
         fun from(map: Map<String, Any?>): BridgeConfig = BridgeConfig(
@@ -42,6 +44,8 @@ internal data class BridgeConfig(
             autoScreenViews = map["autoScreenViews"] as? Boolean ?: false,
             memoryStorage = map["memoryStorage"] as? Boolean ?: false,
             logger = map["logger"] as? Boolean ?: false,
+            wrapperName = map["wrapperName"] as? String,
+            wrapperVersion = map["wrapperVersion"] as? String,
         )
 
         // Kotlin's toInt() and toLong() saturate, so a number beyond the type reaches the native SDK as

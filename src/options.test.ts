@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, type MockInstance, test, vi } from 'vitest'
 import { loggerOf, toNativeOptions } from './options.js'
+import { SDK_VERSION } from './version.js'
 
 let warn: MockInstance<typeof console.warn>
 
@@ -11,11 +12,13 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-test('sends only the API key and the two React Native defaults when nothing else is set', () => {
+test("sends only the API key, the two React Native defaults and this package's name when nothing else is set", () => {
   expect(toNativeOptions({ apiKey: 'pub_x' }, false)).toEqual({
     apiKey: 'pub_x',
     autoScreenViews: false,
     memoryStorage: false,
+    wrapperName: 'sdk-react-native',
+    wrapperVersion: SDK_VERSION,
   })
   expect(warn).not.toHaveBeenCalled()
 })
@@ -60,7 +63,19 @@ test('passes every option through, renaming the two React Native ones', () => {
     autoScreenViews: true,
     memoryStorage: true,
     logger: true,
+    wrapperName: 'sdk-react-native',
+    wrapperVersion: SDK_VERSION,
   })
+})
+
+test('names this package and its version, which the app cannot change', () => {
+  expect(
+    toNativeOptions({ apiKey: 'pub_x', wrapperName: 'app', wrapperVersion: '9.9.9' } as never, false),
+  ).toMatchObject({ wrapperName: 'sdk-react-native', wrapperVersion: SDK_VERSION })
+  expect(warn.mock.calls).toEqual([
+    ['[Pug] Unknown init() option "wrapperName" was ignored'],
+    ['[Pug] Unknown init() option "wrapperVersion" was ignored'],
+  ])
 })
 
 test("keeps files storage as the native SDK's default", () => {
@@ -82,6 +97,8 @@ test.each<[string, unknown, string]>([
     apiKey: 'pub_x',
     autoScreenViews: false,
     memoryStorage: false,
+    wrapperName: 'sdk-react-native',
+    wrapperVersion: SDK_VERSION,
   })
   expect(warn.mock.calls).toEqual([[`[Pug] init() option "${key}" was ignored: ${reason}`]])
 })
@@ -91,6 +108,8 @@ test('skips an option set to undefined without a warning', () => {
     apiKey: 'pub_x',
     autoScreenViews: false,
     memoryStorage: false,
+    wrapperName: 'sdk-react-native',
+    wrapperVersion: SDK_VERSION,
   })
   expect(warn).not.toHaveBeenCalled()
 })
@@ -109,6 +128,8 @@ test('asks for the native messages only when told to, whatever the logger', () =
     apiKey: 'pub_x',
     autoScreenViews: false,
     memoryStorage: false,
+    wrapperName: 'sdk-react-native',
+    wrapperVersion: SDK_VERSION,
   })
   expect(toNativeOptions({ apiKey: 'pub_x' }, true).logger).toBe(true)
   expect(warn).not.toHaveBeenCalled()

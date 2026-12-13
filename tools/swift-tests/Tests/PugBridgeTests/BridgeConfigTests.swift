@@ -1,5 +1,5 @@
 import Foundation
-import Pug
+@_spi(Wrapper) import Pug
 import Testing
 
 @testable import PugBridge
@@ -26,6 +26,7 @@ import Testing
     #expect(options.storage == nil)
     #expect(options.autoScreenViews == false)
     #expect(options.logger == nil)
+    #expect(options.wrapper == nil)
   }
 
   @Test func readsEveryOptionAndConvertsMillisecondsToSeconds() throws {
@@ -46,6 +47,8 @@ import Testing
       "autoScreenViews": NSNumber(value: true),
       "memoryStorage": NSNumber(value: true),
       "logger": NSNumber(value: true),
+      "wrapperName": "sdk-react-native",
+      "wrapperVersion": "1.2.3",
     ])
     #expect(options.endpoint == URL(string: "https://e.example"))
     #expect(options.debug == true)
@@ -62,6 +65,8 @@ import Testing
     #expect(options.autoScreenViews == true)
     #expect(options.storage is Pug.MemoryStorage)
     #expect((options.logger as? LogRelay) === LogRelay.shared)
+    #expect(options.wrapper?.name == "sdk-react-native")
+    #expect(options.wrapper?.version == "1.2.3")
   }
 
   @Test func refusesAnEndpointThatIsNotAURL() {

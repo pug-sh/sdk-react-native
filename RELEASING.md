@@ -23,8 +23,9 @@ publishes that tarball to npm through trusted publishing, with provenance. A pub
 
 1. Run `make check-proto-pin check-ios-vendor`: the release runs them too, and a failure there costs a
    dead tag.
-2. Bump `version` in `package.json` and add the version's entry to `CHANGELOG.md`, naming the bundled
-   sdk-android and sdk-ios versions when they changed. The README's opening bullets name them too.
+2. Bump `version` in `package.json` and `SDK_VERSION` in `src/version.ts`, which events send as
+   `$sdkVersion` and a test holds to `package.json`. Add the version's entry to `CHANGELOG.md`, naming the
+   bundled sdk-android and sdk-ios versions when they changed. The README's opening bullets name them too.
 3. Run `make check` (with `JAVA_HOME` set) and commit.
 4. Tag and push: `git tag vX.Y.Z && git push origin vX.Y.Z`.
 5. Watch the workflow, then check the package page on npmjs.com.

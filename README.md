@@ -349,7 +349,8 @@ Every event carries these alongside its own properties, read on the device by th
 
 | Property | Value |
 | -------- | ----- |
-| `$projectId`, `$sdkVersion` | The project id passed to `init`, and the native SDK's version (sdk-android's or sdk-ios's). |
+| `$projectId` | The project id passed to `init`. |
+| `$lib`, `$sdkVersion` | `sdk-react-native`, and this package's version. |
 | `$platform` | `android` or `ios`. |
 | `$os`, `$osVersion` | `Android` or `iOS`, and the release, such as `15` or `26.1`. |
 | `$device`, `$deviceModel`, `$deviceManufacturer` | The model and its maker. On Android, `Build.MODEL`, such as `Pixel 9`; on iOS, the model's identifier, such as `iPhone17,1`. The server names a model it knows in `$device`, such as `iPhone 16 Pro` or `Galaxy S23 Ultra`, and keeps what the device reported in `$deviceModel`. |
