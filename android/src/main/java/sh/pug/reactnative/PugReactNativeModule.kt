@@ -166,6 +166,6 @@ private fun BridgeConfig.toOptions(): Options {
     builder.autoScreenViews(autoScreenViews)
     if (memoryStorage) builder.storage(MemoryStorage())
     if (logger) builder.logger(RelayLogger)
-    if (wrapperName != null && wrapperVersion != null) builder.wrapper(wrapperName, wrapperVersion)
+    if (wrapperName != null && wrapperVersion != null) builder.wrapper(name = wrapperName, version = wrapperVersion)
     return builder.build()
 }

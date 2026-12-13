@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Bundles `sh.pug:android` 0.4.0 and sdk-ios 0.3.0 (commit `19691bb7`), with the event schemas at their
+- Bundles `sh.pug:android` 0.5.0 and sdk-ios 0.4.0 (commit `5c0d906a`), with the event schemas at their
   proto commit, `4139774705004e4eaff8ad8cadd7ff2f`. Well-known events gain optional properties, such as
   `productName`, `planName`, `messageType` and `method`, the first for `signup`, `signin` and `share`.
 - Every event says which SDK sent it: `$lib` is `sdk-react-native` and `$sdkVersion` this package's

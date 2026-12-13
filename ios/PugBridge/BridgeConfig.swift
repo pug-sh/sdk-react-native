@@ -37,7 +37,7 @@ enum BridgeConfig {
     if bool(map, "memoryStorage") == true { options.storage = Pug.MemoryStorage() }
     if bool(map, "logger") == true { options.logger = LogRelay.shared }
     if let name = map["wrapperName"] as? String, let version = map["wrapperVersion"] as? String {
-      options.wrapper = (name, version)
+      options.wrapper = .init(name: name, version: version)
     }
     return options
   }

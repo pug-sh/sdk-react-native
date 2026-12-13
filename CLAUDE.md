@@ -94,7 +94,7 @@ public APIs (sdk-android's `pug/api/pug.api`, sdk-ios's `api/Pug.api`).
   seconds: its glue divides the milliseconds.
 - **Screens come from JS.** `autoScreenViews` is off unless `nativeScreenViews` is set; `trackNavigation`
   does no de-duplication, since native skips the current screen and only it sees `screen()` calls.
-- **Events name this package.** pug's ingestion doc has an SDK built on another send its own name and
+- **Events name this package.** Pug's ingestion doc has an SDK built on another send its own name and
   version: every `configure` sends `src/version.ts`'s as `wrapperName` and `wrapperVersion`, which the
   glue hands to the native SDKs' `wrapper` option (sdk-android's `@WrapperApi`, sdk-ios's
   `@_spi(Wrapper)`), so `$lib` is `sdk-react-native` and `$sdkVersion` this package's version.

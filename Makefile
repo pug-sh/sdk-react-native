@@ -67,8 +67,8 @@ test-jvm:
 # at a release tag: React Native's spm_dependency needs dynamic frameworks, which most apps do not use.
 # Bump both values together, run `make vendor-ios`, and review the diff.
 IOS_SDK_REPO := https://github.com/pug-sh/sdk-ios.git
-IOS_SDK_VERSION := 0.3.0
-IOS_SDK_COMMIT := 19691bb7db2142a88acea097af528a49c3a93863
+IOS_SDK_VERSION := 0.4.0
+IOS_SDK_COMMIT := 5c0d906a7c8432270080e68835aab717679b408b
 
 vendor-ios:
 	rm -rf build/sdk-ios ios/Vendor/Pug
