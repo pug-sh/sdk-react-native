@@ -2,7 +2,7 @@ import Foundation
 
 #if canImport(Pug)
   // A separate module in tools/swift-tests; in the pod, the vendored sources are this same module.
-  import Pug
+  @_spi(Wrapper) import Pug
 #endif
 
 struct BridgeConfigError: Error, Equatable {
@@ -36,6 +36,9 @@ enum BridgeConfig {
     options.autoScreenViews = bool(map, "autoScreenViews") ?? false
     if bool(map, "memoryStorage") == true { options.storage = Pug.MemoryStorage() }
     if bool(map, "logger") == true { options.logger = LogRelay.shared }
+    if let name = map["wrapperName"] as? String, let version = map["wrapperVersion"] as? String {
+      options.wrapper = .init(name: name, version: version)
+    }
     return options
   }
 

@@ -23,6 +23,7 @@ struct EventFactory: Sendable {
   private static let crawlerRequest = "crawler_request"
 
   let projectId: String
+  let sdk: (name: String, version: String)
   let logger: SafeLogger
   let properties: PropertyMapper
   let ids: any IdGenerator
@@ -59,8 +60,8 @@ struct EventFactory: Sendable {
   }
 
   /// Builds the event for an accepted `kind` from `customProperties` the caller mapped, or returns nil
-  /// when it would not fit in a request. `$projectId`, `$sdkVersion` and `$platform` always come from
-  /// the SDK.
+  /// when it would not fit in a request. `$projectId`, `$lib`, `$sdkVersion` and `$platform` always
+  /// come from the SDK.
   func create(
     kind: String,
     customProperties: [String: PropertyValue],
@@ -71,7 +72,8 @@ struct EventFactory: Sendable {
   ) -> Event? {
     var auto = properties.mapAuto(kind: kind, autoProperties)
     auto["$projectId"] = .string(projectId)
-    auto["$sdkVersion"] = .string(sdkVersion)
+    auto["$lib"] = .string(sdk.name)
+    auto["$sdkVersion"] = .string(sdk.version)
     auto["$platform"] = .string(Self.platform)
     let event = Event(
       eventId: ids.nextId(),

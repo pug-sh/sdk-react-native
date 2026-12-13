@@ -10,7 +10,7 @@ name, and sent as a duration, which the server stores in seconds.
 
 | Event | Properties |
 | --- | --- |
-| `add_to_cart` | `productId`\* string · `price` number · `currency` string · `cartId` string · `quantity` integer · `category` string · `brand` string · `sku` string |
+| `add_to_cart` | `productId`\* string · `price` number · `currency` string · `cartId` string · `quantity` integer · `category` string · `brand` string · `sku` string · `productName` string |
 | `api_key_created` | `apiKeyId` string · `name` string · `scope` string |
 | `api_key_revoked` | `apiKeyId` string · `name` string · `reason` string |
 | `app_backgrounded` | none |
@@ -38,14 +38,14 @@ name, and sent as a duration, which the server stores in seconds.
 | `chat_member_muted` | `conversationId`\* string · `memberId`\* string · `muteDurationMs` milliseconds |
 | `chat_member_removed` | `conversationId`\* string · `memberId`\* string · `reason` string |
 | `chat_member_role_changed` | `conversationId`\* string · `memberId`\* string · `previousRole` string · `newRole`\* string |
-| `chat_message_deleted` | `conversationId`\* string · `messageId` string · `conversationType` string · `reason` string · `threadId` string |
-| `chat_message_edited` | `conversationId`\* string · `messageId` string · `conversationType` string · `threadId` string |
-| `chat_message_failed` | `conversationId`\* string · `messageId` string · `conversationType` string · `reason`\* string · `threadId` string |
-| `chat_message_pinned` | `conversationId`\* string · `messageId` string · `conversationType` string · `threadId` string |
-| `chat_message_read` | `conversationId`\* string · `messageId` string · `conversationType` string · `threadId` string |
+| `chat_message_deleted` | `conversationId`\* string · `messageId` string · `conversationType` string · `reason` string · `threadId` string · `messageType` string |
+| `chat_message_edited` | `conversationId`\* string · `messageId` string · `conversationType` string · `threadId` string · `messageType` string · `characterCount` integer |
+| `chat_message_failed` | `conversationId`\* string · `messageId` string · `conversationType` string · `reason`\* string · `threadId` string · `messageType` string |
+| `chat_message_pinned` | `conversationId`\* string · `messageId` string · `conversationType` string · `threadId` string · `messageType` string |
+| `chat_message_read` | `conversationId`\* string · `messageId` string · `conversationType` string · `threadId` string · `messageType` string |
 | `chat_message_received` | `conversationId`\* string · `messageId` string · `conversationType` string · `messageType` string · `characterCount` integer · `attachmentCount` integer · `threadId` string · `parentMessageId` string |
 | `chat_message_sent` | `conversationId`\* string · `messageId` string · `conversationType` string · `messageType` string · `characterCount` integer · `attachmentCount` integer · `threadId` string · `parentMessageId` string |
-| `chat_message_unpinned` | `conversationId`\* string · `messageId` string · `conversationType` string · `threadId` string |
+| `chat_message_unpinned` | `conversationId`\* string · `messageId` string · `conversationType` string · `threadId` string · `messageType` string |
 | `chat_reaction_added` | `conversationId`\* string · `messageId` string · `reaction`\* string · `threadId` string |
 | `chat_reaction_removed` | `conversationId`\* string · `messageId` string · `reaction`\* string · `threadId` string |
 | `chat_typing_started` | `conversationId`\* string · `conversationType` string |
@@ -55,7 +55,7 @@ name, and sent as a duration, which the server stores in seconds.
 | `checkout_started` | `productId` string · `amount` number · `currency` string · `cartId` string · `checkoutId` string · `itemCount` integer |
 | `checkout_step_completed` | `checkoutId`\* string · `step`\* string · `stepIndex` integer |
 | `coupon_applied` | `couponId`\* string · `couponCode` string · `cartId` string · `discountAmount` number · `currency` string |
-| `coupon_removed` | `couponId`\* string · `couponCode` string · `cartId` string · `reason` string |
+| `coupon_removed` | `couponId`\* string · `couponCode` string · `cartId` string · `reason` string · `discountAmount` number · `currency` string |
 | `email_verified` | none |
 | `error_occurred` | `errorCode`\* string · `message` string (personal data) · `severity` string · `unhandled` boolean · `stack` string (personal data) |
 | `export_completed` | `exportId`\* string · `exportType` string · `sizeBytes` integer |
@@ -72,8 +72,8 @@ name, and sent as a duration, which the server stores in seconds.
 | `integration_disconnected` | `integrationId` string · `integrationType`\* string · `reason` string |
 | `invite_accepted` | `inviteId` string · `workspaceId` string · `inviterId` string · `inviteeId` string · `inviteeEmail` string (personal data) · `role` string |
 | `invite_sent` | `inviteId` string · `workspaceId` string · `inviterId` string · `inviteeId` string · `inviteeEmail` string (personal data) · `role` string |
-| `invoice_failed` | `invoiceId`\* string · `subscriptionId` string · `amount` number · `currency` string · `reason` string |
-| `invoice_paid` | `invoiceId`\* string · `subscriptionId` string · `amount` number · `currency` string |
+| `invoice_failed` | `invoiceId`\* string · `subscriptionId` string · `amount` number · `currency` string · `reason` string · `planId` string · `planName` string |
+| `invoice_paid` | `invoiceId`\* string · `subscriptionId` string · `amount` number · `currency` string · `planId` string · `planName` string |
 | `mfa_disabled` | `method` string |
 | `mfa_enabled` | `method` string |
 | `notification_clicked` | `campaignId`\* string · `notificationType` string |
@@ -83,46 +83,46 @@ name, and sent as a duration, which the server stores in seconds.
 | `order_refunded` | `orderId`\* string · `amount` number · `currency` string · `reason` string |
 | `password_reset_completed` | none |
 | `password_reset_requested` | none |
-| `payment_failed` | `paymentId` string · `invoiceId` string · `subscriptionId` string · `amount` number · `currency` string · `reason` string |
+| `payment_failed` | `paymentId` string · `invoiceId` string · `subscriptionId` string · `amount` number · `currency` string · `reason` string · `planId` string · `planName` string |
 | `payment_method_added` | `paymentMethodId` string · `paymentMethodType` string |
 | `payment_method_removed` | `paymentMethodId` string · `paymentMethodType` string |
-| `payment_succeeded` | `paymentId` string · `invoiceId` string · `subscriptionId` string · `amount` number · `currency` string |
+| `payment_succeeded` | `paymentId` string · `invoiceId` string · `subscriptionId` string · `amount` number · `currency` string · `planId` string · `planName` string |
 | `product_list_viewed` | `listId`\* string · `listName` string · `category` string · `itemCount` integer |
 | `product_viewed` | `productId`\* string · `productName` string · `category` string · `brand` string · `sku` string · `price` number · `currency` string |
-| `purchase` | `productId` string · `amount` number · `currency` string · `orderId` string · `quantity` integer · `category` string · `brand` string · `sku` string |
+| `purchase` | `productId` string · `amount` number · `currency` string · `orderId` string · `quantity` integer · `category` string · `brand` string · `sku` string · `productName` string · `paymentMethod` string |
 | `recommendation_clicked` | `recommendationId`\* string · `itemId`\* string · `source` string · `index` integer |
 | `recommendation_viewed` | `recommendationId`\* string · `itemId` string · `source` string · `index` integer |
 | `refund_failed` | `orderId`\* string · `refundId` string · `amount` number · `currency` string · `reason` string |
-| `remove_from_cart` | `productId`\* string · `price` number · `currency` string · `cartId` string · `quantity` integer · `category` string · `brand` string · `sku` string |
+| `remove_from_cart` | `productId`\* string · `price` number · `currency` string · `cartId` string · `quantity` integer · `category` string · `brand` string · `sku` string · `productName` string |
 | `scroll` | `percent` integer · `scrollY` integer |
 | `search` | `query`\* string |
 | `search_result_clicked` | `query`\* string · `resultId`\* string · `index` integer |
-| `share` | none |
-| `signin` | none |
+| `share` | `contentType` string · `method` string · `itemId` string |
+| `signin` | `method` string |
 | `signout` | none |
-| `signup` | none |
+| `signup` | `method` string |
 | `sort_changed` | `key`\* string · `direction` string |
-| `subscription_canceled` | `subscriptionId`\* string · `planId` string · `reason` string |
-| `subscription_changed` | `subscriptionId`\* string · `previousPlanId` string · `newPlanId` string |
-| `subscription_paused` | `subscriptionId`\* string · `planId` string · `reason` string |
-| `subscription_renewed` | `subscriptionId`\* string · `planId` string · `amount` number · `currency` string |
-| `subscription_resumed` | `subscriptionId`\* string · `planId` string · `reason` string |
-| `subscription_started` | `subscriptionId`\* string · `planId` string · `amount` number · `currency` string |
-| `subscription_trial_will_end` | `subscriptionId`\* string · `planId` string · `trialId` string |
+| `subscription_canceled` | `subscriptionId`\* string · `planId` string · `reason` string · `planName` string |
+| `subscription_changed` | `subscriptionId`\* string · `previousPlanId` string · `newPlanId` string · `previousPlanName` string · `newPlanName` string |
+| `subscription_paused` | `subscriptionId`\* string · `planId` string · `reason` string · `planName` string |
+| `subscription_renewed` | `subscriptionId`\* string · `planId` string · `amount` number · `currency` string · `planName` string |
+| `subscription_resumed` | `subscriptionId`\* string · `planId` string · `reason` string · `planName` string |
+| `subscription_started` | `subscriptionId`\* string · `planId` string · `amount` number · `currency` string · `planName` string |
+| `subscription_trial_will_end` | `subscriptionId`\* string · `planId` string · `trialId` string · `planName` string |
 | `support_chat_started` | `conversationId`\* string · `topic` string (personal data) |
 | `support_ticket_created` | `ticketId`\* string · `category` string · `priority` string |
 | `support_ticket_resolved` | `ticketId`\* string · `resolution` string (personal data) |
 | `survey_completed` | `surveyId`\* string · `questionCount` integer |
 | `survey_started` | `surveyId`\* string |
-| `trial_converted` | `trialId` string · `subscriptionId` string · `planId` string |
-| `trial_started` | `trialId` string · `planId` string |
+| `trial_converted` | `trialId` string · `subscriptionId` string · `planId` string · `amount` number · `currency` string · `planName` string |
+| `trial_started` | `trialId` string · `planId` string · `planName` string |
 | `video_completed` | `videoId`\* string |
 | `video_pause` | `videoId`\* string · `positionMs` milliseconds |
 | `video_play` | `videoId`\* string · `positionMs` milliseconds |
 | `video_seeked` | `videoId`\* string · `fromPositionMs` milliseconds · `toPositionMs` milliseconds |
 | `video_started` | `videoId`\* string |
-| `wishlist_added` | `productId`\* string · `wishlistId` string · `price` number · `currency` string |
-| `wishlist_removed` | `productId`\* string · `wishlistId` string |
+| `wishlist_added` | `productId`\* string · `wishlistId` string · `price` number · `currency` string · `category` string · `brand` string · `productName` string |
+| `wishlist_removed` | `productId`\* string · `wishlistId` string · `price` number · `currency` string · `category` string · `brand` string · `productName` string |
 | `workspace_created` | `workspaceId`\* string · `workspaceName` string |
 | `workspace_deleted` | `workspaceId`\* string · `reason` string |
 | `workspace_joined` | `workspaceId`\* string · `role` string |

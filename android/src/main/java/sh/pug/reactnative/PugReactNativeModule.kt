@@ -11,6 +11,7 @@ import sh.pug.android.Options
 import sh.pug.android.Pug
 import sh.pug.android.TrackOptions
 import sh.pug.android.TrackingConsent
+import sh.pug.android.WrapperApi
 import sh.pug.reactnative.bridge.BridgeConfig
 import sh.pug.reactnative.bridge.BridgeValues
 import sh.pug.reactnative.bridge.LogRelay
@@ -145,6 +146,7 @@ class PugReactNativeModule(reactContext: ReactApplicationContext) : NativePugRea
     }
 }
 
+@OptIn(WrapperApi::class)
 private fun BridgeConfig.toOptions(): Options {
     val builder = Options.Builder(apiKey)
     endpoint?.let { builder.endpoint(it) }
@@ -164,5 +166,6 @@ private fun BridgeConfig.toOptions(): Options {
     builder.autoScreenViews(autoScreenViews)
     if (memoryStorage) builder.storage(MemoryStorage())
     if (logger) builder.logger(RelayLogger)
+    if (wrapperName != null && wrapperVersion != null) builder.wrapper(name = wrapperName, version = wrapperVersion)
     return builder.build()
 }

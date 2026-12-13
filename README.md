@@ -6,8 +6,8 @@ native Android and iOS SDKs.
 
 - React Native 0.83 or newer, on the New Architecture. Expo is optional: it works in bare React
   Native apps, and in Expo apps with a development build (not Expo Go, which cannot load native code).
-- Bundles [sdk-android](https://github.com/pug-sh/sdk-android) 0.3.0 and
-  [sdk-ios](https://github.com/pug-sh/sdk-ios) 0.2.0, so what happens on the device is theirs: the
+- Bundles [sdk-android](https://github.com/pug-sh/sdk-android) 0.5.0 and
+  [sdk-ios](https://github.com/pug-sh/sdk-ios) 0.4.0, so what happens on the device is theirs: the
   queue and retries, storage, sessions, consent, app lifecycle, install detection and
   auto-properties. This package adds the JavaScript API, typed events and screen tracking for React
   Navigation and Expo Router.
@@ -349,7 +349,8 @@ Every event carries these alongside its own properties, read on the device by th
 
 | Property | Value |
 | -------- | ----- |
-| `$projectId`, `$sdkVersion` | The project id passed to `init`, and the native SDK's version (sdk-android's or sdk-ios's). |
+| `$projectId` | The project id passed to `init`. |
+| `$lib`, `$sdkVersion` | `sdk-react-native`, and this package's version. |
 | `$platform` | `android` or `ios`. |
 | `$os`, `$osVersion` | `Android` or `iOS`, and the release, such as `15` or `26.1`. |
 | `$device`, `$deviceModel`, `$deviceManufacturer` | The model and its maker. On Android, `Build.MODEL`, such as `Pixel 9`; on iOS, the model's identifier, such as `iPhone17,1`. The server names a model it knows in `$device`, such as `iPhone 16 Pro` or `Galaxy S23 Ultra`, and keeps what the device reported in `$deviceModel`. |

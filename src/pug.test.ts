@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, type MockInstance, test, vi } from 'vitest'
 import { type FakeNative, fakeNative } from './native.test-utils.js'
+import { SDK_VERSION } from './version.js'
 
 // The spec module is the one place that reaches React Native; each test loads the API afresh against
 // whatever native module (or none) it puts here. A getter, because vi.resetModules() keeps a mocked
@@ -38,7 +39,16 @@ describe('init', () => {
     const { pug, native } = await load()
     pug.init('proj', { apiKey: 'pub_x' })
     expect(native?.configure.mock.calls).toEqual([
-      ['proj', { apiKey: 'pub_x', autoScreenViews: false, memoryStorage: false }],
+      [
+        'proj',
+        {
+          apiKey: 'pub_x',
+          autoScreenViews: false,
+          memoryStorage: false,
+          wrapperName: 'sdk-react-native',
+          wrapperVersion: SDK_VERSION,
+        },
+      ],
     ])
   })
 
@@ -280,7 +290,17 @@ describe('logger', () => {
     const { calls, logger } = recorder()
     pug.init('proj', { apiKey: 'pub_x', logger })
     expect(native?.configure.mock.calls).toEqual([
-      ['proj', { apiKey: 'pub_x', autoScreenViews: false, memoryStorage: false, logger: true }],
+      [
+        'proj',
+        {
+          apiKey: 'pub_x',
+          autoScreenViews: false,
+          memoryStorage: false,
+          logger: true,
+          wrapperName: 'sdk-react-native',
+          wrapperVersion: SDK_VERSION,
+        },
+      ],
     ])
     native?.emitLog({ level: 'debug', message: 'd' })
     native?.emitLog({ level: 'warn', message: 'w', error: 'java.io.IOException: timeout' })
@@ -316,7 +336,16 @@ describe('logger', () => {
     const { calls, logger } = recorder()
     pug.init('proj', { apiKey: 'pub_x', logger })
     expect(native.configure.mock.calls).toEqual([
-      ['proj', { apiKey: 'pub_x', autoScreenViews: false, memoryStorage: false }],
+      [
+        'proj',
+        {
+          apiKey: 'pub_x',
+          autoScreenViews: false,
+          memoryStorage: false,
+          wrapperName: 'sdk-react-native',
+          wrapperVersion: SDK_VERSION,
+        },
+      ],
     ])
     expect(calls).toEqual([
       ['error', expect.stringContaining("cannot receive the native SDK's messages"), expect.any(TypeError)],
