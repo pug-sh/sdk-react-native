@@ -2,4 +2,4 @@
 export const SDK_NAME = 'sdk-react-native'
 
 // package.json's version, which scripts/version.test.ts holds it to.
-export const SDK_VERSION = '0.1.1'
+export const SDK_VERSION = '0.2.0'

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 
 - Bundles `sh.pug:android` 0.5.0 and sdk-ios 0.4.0 (commit `5c0d906a`), with the event schemas at their
   proto commit, `4139774705004e4eaff8ad8cadd7ff2f`. Well-known events gain optional properties, such as
@@ -8,11 +8,8 @@
 - Every event says which SDK sent it: `$lib` is `sdk-react-native` and `$sdkVersion` this package's
   version, where `$sdkVersion` was the native SDK's and `$lib` was missing (#15). The native SDKs send
   them through their `wrapper` option, after everything the app supplies.
-
-## 0.1.1
-
 - The README says Expo is optional: the SDK works in bare React Native apps and in Expo apps with a
-  development build. The bundled native SDKs are unchanged: `sh.pug:android` 0.3.0 and sdk-ios 0.2.0.
+  development build.
 
 ## 0.1.0
 
