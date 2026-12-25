@@ -44,7 +44,7 @@ From there the SDK tracks `app_open` and `app_close` as the app comes and goes, 
 
 Every call returns at once and never throws: failures are logged, not raised. `init` is the one
 exception. It throws for a blank project id, options without an API key, an API key that is not the
-project's public key (`pub_…`), or an endpoint that is not an http(s) URL. Calls made before `init` are
+project's public key (`pub_...`), or an endpoint that is not an http(s) URL. Calls made before `init` are
 ignored with a warning, and so is a second `init`, such as the one Fast Refresh makes: the first
 configuration stays until `destroy()`.
 
@@ -149,7 +149,7 @@ init('your-project-id', {
 
 | Option | Default | |
 | ------ | ------- | - |
-| `apiKey` | | Required: the project's public key, `pub_…`. |
+| `apiKey` | | Required: the project's public key, `pub_...`. |
 | `endpoint` | `https://api.pugs.dev` | Base URL of the Pug API. On iOS an `http` one needs an App Transport Security exception. |
 | `debug` | `false` | Logs debug messages: each event tracked, sent or dropped, and why. Warnings and errors are always logged. |
 | `dryRun` | `false` | Builds and logs events without sending anything; `identify` is not sent either. Consent is unaffected. |
@@ -180,7 +180,7 @@ apply new ones.
 import { track } from '@pug-sh/react-native'
 
 track('video_shared', { videoId: 'v1', network: 'mastodon', watched: { seconds: 31.5 } })
-track('order_completed', { orderId: 'o-1' }, { immediate: true })
+track('tour_booked', { tourId: 't-1' }, { immediate: true })
 ```
 
 An event kind may contain letters, digits, `_`, `.` and `-`; any other kind is dropped with a warning,
