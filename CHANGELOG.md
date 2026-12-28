@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1
+
+- Nothing changes for apps: this is 0.3.0 with a new version number. The example app's `node-forge` moves
+  to 1.5.0 for GHSA-4f24-j528-49r3 and GHSA-8vcw-c7rf-mfwq. This package doesn't depend on `node-forge`:
+  an app gets its copy from Expo's CLI, so update it there.
+
 ## 0.3.0
 
 - Bundles `sh.pug:android` 0.6.0 and sdk-ios 0.5.0 (commit `47e1c6f7`), with the event schemas at proto
