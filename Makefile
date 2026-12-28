@@ -10,7 +10,7 @@
 # runtimes this package bridges, so the typed events match what the bundled native SDKs know. Bump
 # it only to their pin, then `make sync-protos protos` and review the diff.
 PROTO_MODULE := buf.build/pugsh/pug
-PROTO_COMMIT := 4139774705004e4eaff8ad8cadd7ff2f
+PROTO_COMMIT := 2f712d9cc49446fa92becfca3039561d
 # An allowlist: only the event schemas, since the native SDKs own the wire protos. buf adds the
 # transitive imports (buf/validate).
 PROTO_PATHS := --path common/events/v1
@@ -67,8 +67,8 @@ test-jvm:
 # at a release tag: React Native's spm_dependency needs dynamic frameworks, which most apps do not use.
 # Bump both values together, run `make vendor-ios`, and review the diff.
 IOS_SDK_REPO := https://github.com/pug-sh/sdk-ios.git
-IOS_SDK_VERSION := 0.4.0
-IOS_SDK_COMMIT := 5c0d906a7c8432270080e68835aab717679b408b
+IOS_SDK_VERSION := 0.5.0
+IOS_SDK_COMMIT := 47e1c6f7ed1b736ffbc4ae968bcdc948c77d52f1
 
 vendor-ios:
 	rm -rf build/sdk-ios ios/Vendor/Pug
