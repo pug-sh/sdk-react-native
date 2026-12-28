@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.0
+
+- Bundles `sh.pug:android` 0.6.0 and sdk-ios 0.5.0 (commit `47e1c6f7`), with the event schemas at proto
+  commit `2f712d9cc49446fa92becfca3039561d`.
+- `ad_impression` is a well-known event, for one ad shown and what it earned:
+  `track('ad_impression', { amount: 0.0042, currency: 'USD', source: 'admob', format: 'banner' })`.
+  `amount` is in whole currency units, so divide AdMob's `valueMicros` by 1,000,000.
+- On Android, an event kind over 255 characters is dropped with a warning and `identify` rejects an id
+  over 255, the limits the server enforces since v0.0.86. At start, a stored user id over the limit is
+  discarded, leaving the user anonymous until `identify` is called again, and stored events over either
+  limit are dropped. sdk-ios does not check either limit yet: there the server refuses a longer kind or
+  id, and the events of a user whose longer id was stored before the server had the limit.
+
 ## 0.2.0
 
 - Bundles `sh.pug:android` 0.5.0 and sdk-ios 0.4.0 (commit `5c0d906a`), with the event schemas at their
