@@ -2,7 +2,7 @@
 
 # Well-known events
 
-`track()` types the properties of these 118 events: pass one of these kinds and your editor
+`track()` types the properties of these 119 events: pass one of these kinds and your editor
 completes and checks its properties. Any other kind is a custom event with untyped properties. The types
 exist at compile time only: values are sent as given, and the server does not enforce the schemas.
 `name`\* is required. A duration is taken in milliseconds as `<name>Ms`, or as a `Duration` under its own
@@ -10,6 +10,7 @@ name, and sent as a duration, which the server stores in seconds.
 
 | Event | Properties |
 | --- | --- |
+| `ad_impression` | `amount` number · `currency` string · `source` string · `format` string · `unit` string · `placement` string |
 | `add_to_cart` | `productId`\* string · `price` number · `currency` string · `cartId` string · `quantity` integer · `category` string · `brand` string · `sku` string · `productName` string |
 | `api_key_created` | `apiKeyId` string · `name` string · `scope` string |
 | `api_key_revoked` | `apiKeyId` string · `name` string · `reason` string |

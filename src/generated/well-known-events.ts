@@ -7,6 +7,26 @@ import type { Duration } from '../types.js'
  * itself are not here: `track()` takes them as custom events.
  */
 export interface WellKnownEventPropsMap {
+  /**
+   * One ad shown to somebody, and what it earned. `amount` has the same name as in
+   * `purchase`, so that one chart can add up both. The kind has no past tense, since
+   * ad SDKs call it this.
+   *
+   *   - Send one for each ad, from where the ad SDK reports what it earned.
+   *   - `amount` is in dollars, euros and so on, and mostly less than 0.01. AdMob on
+   *     Android reports millionths (`valueMicros`), so divide those by 1,000,000.
+   *   - `source` is the ad network the ad came from. `format` is `banner`,
+   *     `interstitial`, `rewarded` and the like, `unit` the ad unit, and `placement`
+   *     where it was shown, such as `level_end`.
+   */
+  ad_impression: {
+    amount?: number | undefined
+    currency?: string | undefined
+    source?: string | undefined
+    format?: string | undefined
+    unit?: string | undefined
+    placement?: string | undefined
+  }
   add_to_cart: {
     productId: string
     price?: number | undefined

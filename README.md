@@ -6,8 +6,8 @@ native Android and iOS SDKs.
 
 - React Native 0.83 or newer, on the New Architecture. Expo is optional: it works in bare React
   Native apps, and in Expo apps with a development build (not Expo Go, which cannot load native code).
-- Bundles [sdk-android](https://github.com/pug-sh/sdk-android) 0.5.0 and
-  [sdk-ios](https://github.com/pug-sh/sdk-ios) 0.4.0, so what happens on the device is theirs: the
+- Bundles [sdk-android](https://github.com/pug-sh/sdk-android) 0.6.0 and
+  [sdk-ios](https://github.com/pug-sh/sdk-ios) 0.5.0, so what happens on the device is theirs: the
   queue and retries, storage, sessions, consent, app lifecycle, install detection and
   auto-properties. This package adds the JavaScript API, typed events and screen tracking for React
   Navigation and Expo Router.
@@ -183,8 +183,9 @@ track('video_shared', { videoId: 'v1', network: 'mastodon', watched: { seconds: 
 track('tour_booked', { tourId: 't-1' }, { immediate: true })
 ```
 
-An event kind may contain letters, digits, `_`, `.` and `-`; any other kind is dropped with a warning,
-and so is `crawler_request`, which the server keeps for crawler collectors. Property values map as
+An event kind may contain letters, digits, `_`, `.` and `-`, and at most 255 characters; any other kind
+is dropped with a warning, and so is `crawler_request`, which the server keeps for crawler collectors.
+sdk-ios does not check the length, so there the server drops a longer one. Property values map as
 follows:
 
 | Value | Sent as |
@@ -275,8 +276,9 @@ destroy() // Stop the SDK after a final flush of at most ten seconds.
 `identify` attaches your own user id, and optional traits, to the profile. The first call links the
 events tracked anonymously so far to that user. Traits may nest objects and arrays, and are written as
 JSON: dates become ISO strings and bigints their digits. A blank id, or one starting with `cookieless-`
-or `crawler-` (reserved by the server), is rejected with an error in the log. `identify` is never
-retried; a failure is logged.
+or `crawler-` (reserved by the server), is rejected with an error in the log. An id may have at most
+255 characters: Android rejects a longer one the same way, while on iOS the server refuses it and the
+call fails. `identify` is never retried; a failure is logged.
 
 Events queued before `reset()` keep the user they were tracked for, and `reset()` sends them without
 waiting for the next batch. `destroy()` keeps identity, persisted consent and undelivered events for the
