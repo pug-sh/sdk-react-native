@@ -94,7 +94,7 @@
     "vitest": "^5.1.2"
   },
   "overrides": {
-    "minimatch": "^11.0.10",
+    "minimatch": "^11.0.25",
     "plist": "^5.2.2"
   }
 }
