@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- `$passive` marks an event that can come while the user isn't there, such as a sync in the background:
+  `track('sync_done', { $passive: true })`. It begins no session, keeps none going, and doesn't count for
+  when the user was last seen. The native SDKs used to drop a property of that name.
+- Thirteen well-known events are passive without a mark, among them `notification_received`,
+  `payment_failed` and the `app_update` that the SDK tracks. They used to begin a session or keep one
+  going, so an app that gets them while nobody uses it has fewer and shorter sessions from now on.
+  `$passive: false` makes one of them count.
+- If you host the server yourself, update it first. An older one counts a passive event as activity, and
+  shows one that comes outside a session as a session of its own.
+
 ## 0.3.1
 
 - Nothing changes for apps: this is 0.3.0 with a new version number. The example app's `node-forge` moves
