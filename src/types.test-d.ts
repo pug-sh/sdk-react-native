@@ -3,7 +3,7 @@
 // because noUnusedLocals reports unexported ones.
 import { createNavigationContainerRef } from '@react-navigation/native'
 import { useTrackingConsent, whenConsentReady } from './pug.js'
-import type { InitOptions, NavigationRefLike, TrackArgs, TrackFn, WellKnownEventName } from './types.js'
+import type { InitOptions, NavigationRefLike, PropValue, TrackArgs, TrackFn, WellKnownEventName } from './types.js'
 
 export declare const track: TrackFn
 export declare const someObject: object
@@ -48,12 +48,26 @@ track('checkout_v2', { o: someObject })
 track('checkout_v2', { r: someRecord })
 // @ts-expect-error a function is not a property value
 track('checkout_v2', { f: () => 1 })
+// Whether an event is passive is true or false, on every event, typed or not.
+track('sync_done', { $passive: true })
+track('sync_done', { $passive: undefined, items: 3 })
+track('payment_failed', { $passive: false, amount: 49 })
+// @ts-expect-error $passive is a boolean on a custom event
+track('sync_done', { $passive: 'yes' })
+// @ts-expect-error and on a well-known one
+track('payment_failed', { $passive: 1 })
 // The SDK tracks screen_view itself, so track() takes it as a custom event.
 track('screen_view', { screenName: 'Home' })
 
 // A wrapper forwarding its own type parameter must not hit TS2590 (union too complex to represent).
 export const forward = <E extends WellKnownEventName | (string & {})>(event: E, ...args: TrackArgs<E>) =>
   track(event, ...args)
+forward('sync_done', { $passive: true })
+// @ts-expect-error $passive is a boolean through a wrapper too
+forward('sync_done', { $passive: 'yes' })
+// Properties put together elsewhere need no mark.
+export declare const ownProperties: Record<string, PropValue>
+track('sync_done', ownProperties)
 
 export const a: InitOptions = { apiKey: 'pub_x', endpoint: undefined, storage: 'memory' }
 // @ts-expect-error apiKey is required

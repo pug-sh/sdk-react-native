@@ -156,7 +156,7 @@ init('your-project-id', {
 | `batchMaxSize` | `10` | Events go out in requests of up to this many (at most 1000): once that many are queued, or `batchMaxWaitMs` after the first of them. |
 | `batchMaxWaitMs` | `5000` | How long the first queued event waits for a full batch. |
 | `batchMaxQueueSize` | `1000` | Beyond this many undelivered events, the oldest is dropped. |
-| `sessionIdleTimeoutMs` | 30 min | A session ends after this long without events. |
+| `sessionIdleTimeoutMs` | 30 min | A session ends this long after its last event that isn't [passive](#passive-events). |
 | `sessionMaxDurationMs` | 24 h | A session ends this long after it began. |
 | `defaultTrackingConsent` | `'granted'` | See [Tracking consent](#tracking-consent). |
 | `persistTrackingConsent` | `true` | See [Tracking consent](#tracking-consent). |
@@ -201,8 +201,9 @@ follows:
 | `null`, `undefined` | left out |
 | function, symbol, or an object that cannot be written as JSON | dropped, with a warning |
 
-A key starting with `$` is reserved for auto-properties and dropped with a warning. Properties are read
-during the call, so the object can be changed or reused as soon as `track` returns.
+A key starting with `$` is reserved for auto-properties and dropped with a warning. The one exception is
+[`$passive`](#passive-events). Properties are read during the call, so the object can be changed or
+reused as soon as `track` returns.
 
 The server stores a duration as a number of seconds, so durations can be summed and averaged. A
 self-hosted server and events worker must be at v0.0.65 or later to accept one: an older server drops
@@ -239,6 +240,31 @@ track('add_to_cart', { productId: 'sku-1', coupon: 'SPRING' }, { immediate: true
   and `screen_view`. With the automatic events turned off, `track('app_open')` and the like still work.
 
 [`WELL_KNOWN_EVENTS.md`](WELL_KNOWN_EVENTS.md) lists every typed event and its properties.
+
+### Passive events
+
+Some events come while the user isn't there, such as a sync in the background. Mark one with `$passive`,
+and it counts neither as a visit nor for when the user was last seen:
+
+```ts
+track('sync_done', { $passive: true })
+```
+
+It begins no session and keeps none going. If one is running, the event belongs to it.
+
+Pug knows which well-known events are passive, such as `notification_received` and `payment_failed`, so
+those need no mark. `false` makes one of them count, for example when a payment fails while the user is at
+the checkout:
+
+```ts
+track('payment_failed', { $passive: false, amount: 49, currency: 'USD' })
+```
+
+- Anything but `true` or `false` is dropped with a warning, and the event counts as its kind says.
+- The `app_update` that the SDK tracks is passive, since the first launch after an update can be one in
+  the background. It stands outside the session that `app_open` begins.
+- If you host the server yourself, update it first. An older one counts a passive event as activity, and
+  shows one that comes outside a session as a session of its own.
 
 ## Automatic events
 

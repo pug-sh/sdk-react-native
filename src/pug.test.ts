@@ -104,6 +104,16 @@ describe('track', () => {
     ])
   })
 
+  test('hands the mark of a passive event to the native SDK', async () => {
+    const { pug, native } = await load()
+    pug.track('sync_done', { $passive: true })
+    pug.track('payment_failed', { $passive: false })
+    expect(native?.track.mock.calls).toEqual([
+      ['sync_done', { $passive: ['b', true] }, false, null],
+      ['payment_failed', { $passive: ['b', false] }, false, null],
+    ])
+  })
+
   test('sends no properties and no options as null and false', async () => {
     const { pug, native } = await load()
     pug.track('k')

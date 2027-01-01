@@ -26,8 +26,17 @@ export type Duration = DurationTag &
  */
 export type PropValue = JsonValue | bigint | Date | Duration | undefined
 
-/** An event's properties. Keys starting with `$` are reserved for auto-properties and dropped. */
-export type Properties = { [key: string]: PropValue }
+interface PassiveProp {
+  /**
+   * `true` for an event that can come while the user isn't there, such as a sync in the background. It begins no
+   * session, keeps none going, and doesn't count for when the user was last seen. Some well-known events are
+   * passive without it, and `false` makes one count, such as a `payment_failed` while the user is paying.
+   */
+  readonly $passive?: boolean | undefined
+}
+
+/** An event's properties. Keys starting with `$`, all but `$passive`, are reserved for auto-properties and dropped. */
+export type Properties = { [key: string]: PropValue } & PassiveProp
 
 /** A profile's traits for `identify()`, kept nested as JSON. */
 export type Traits = { [key: string]: JsonValue | bigint | Date | undefined }
@@ -114,7 +123,7 @@ export interface InitOptions {
   batchMaxWaitMs?: number | undefined
   /** Beyond this many undelivered events, the oldest is dropped. Default 1000. */
   batchMaxQueueSize?: number | undefined
-  /** A session ends after this long without events. Default 30 minutes. */
+  /** A session ends this long after its last event that isn't passive. Default 30 minutes. */
   sessionIdleTimeoutMs?: number | undefined
   /** A session ends this long after it began. Default 24 hours. */
   sessionMaxDurationMs?: number | undefined

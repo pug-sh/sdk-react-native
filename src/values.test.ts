@@ -113,6 +113,11 @@ describe('encodeProperties', () => {
     expectWarning("track('k')", 'could not be read')
   })
 
+  test('passes the mark of a passive event through as it is', () => {
+    expect(encodeProperties('sync_done', { $passive: true })).toEqual({ $passive: ['b', true] })
+    expect(encodeProperties('payment_failed', { $passive: false })).toEqual({ $passive: ['b', false] })
+  })
+
   test('passes $ keys through for native to drop', () => {
     expect(encodeProperties('k', { $x: 1 })).toEqual({ $x: ['i', 1] })
   })
